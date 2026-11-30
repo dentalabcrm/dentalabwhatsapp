@@ -65880,7 +65880,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       <div class="est-top">
         <div><h2>📊 Estadística WhatsApp</h2><p>Carga diaria de chats, consultas y pedidos. Tocá una celda para cargar y repartir por tipo.</p></div>
         <div class="est-month"><button data-est="prev" aria-label="Mes anterior">‹</button><span>${MONTHS[m]} ${y}</span><button data-est="next" aria-label="Mes siguiente">›</button></div>
-        <div class="est-actions"><button class="est-btn" data-est="today">Hoy</button><button class="est-btn" data-est="flt-new" title="Anotar un producto que un cliente pidió y no hay stock">＋ Faltante</button><button class="est-btn" data-est="config">⚙ Columnas y tipos</button><button class="est-btn" data-est="xlsx">⬇ Exportar Excel</button><button class="est-btn primary" data-est="pdf" title="Versión para presentar: resumen, diagnóstico, próximos pasos y los 10 principales de cada lista">⬇ PDF para presentar</button><button class="est-btn" data-est="pdf-full" title="Incluye las listas completas de clientes y pedidos">⬇ PDF completo</button><button class="est-btn" data-est="pdf-web" title="Informe aparte de los pedidos de la tienda online (Origen Web)">⬇ PDF Web</button></div>
+        <div class="est-actions"><button class="est-btn" data-est="today">Hoy</button><button class="est-btn" data-est="flt-new" title="Anotar un producto que un cliente pidió y no hay stock">＋ Faltante</button><button class="est-btn" data-est="config">⚙ Columnas y tipos</button><button class="est-btn" data-est="xlsx">⬇ Exportar Excel</button><button class="est-btn primary" data-est="pdf" title="Versión para presentar: resumen, diagnóstico y los 10 principales de cada lista">⬇ PDF para presentar</button><button class="est-btn" data-est="pdf-full" title="Incluye las listas completas de clientes y pedidos">⬇ PDF completo</button><button class="est-btn" data-est="pdf-web" title="Informe aparte de los pedidos de la tienda online (Origen Web)">⬇ PDF Web</button></div>
       </div>`;
     h+=`<div class="est-views" role="tablist"><button class="${view==='planilla'?'on':''}" data-est="v-planilla" role="tab">📋 Planilla</button><button class="${view==='informe'?'on':''}" data-est="v-informe" role="tab">📈 Informe del mes</button><button class="${view==='anual'?'on':''}" data-est="v-anual" role="tab">📅 Comparativa anual</button></div>`;
     if(!loaded) h+=`<div class="est-notice">Cargando datos de Firebase…</div>`;
@@ -66952,7 +66952,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const _recs=buildRecs(y,m,st,rows,conDatos,wk);
     h=h.replace('%%EST_RECS%%',recsHTML(_recs,y,m));
     h=h.replace('%%EST_EJEC%%',ejecHTML(y,m,st,_recs));
-    h+=pasosHTML(y,m,_recs);
+    // (Próximos pasos: quitado del informe a pedido)
     h+=waAnexosHTML(y,m);
     return h+'</div>';
   }
@@ -67049,7 +67049,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const rc=(l,s)=>`<div class="ep-card"><span class="l">${l}</span><span class="b">${s.max!=null?fmtN(s.max):'—'}</span><span class="s">${esc(s.max!=null?s.maxDays.map(d=>dayLabel(y,m,d)).join(', '):'')}</span></div>`;
     const mins=[['pedidos',P],['chats',C],['consultas',Q]].filter(([,s])=>s.min!=null).map(([l,s])=>`${fmtN(s.min)} ${l}`);
     slides.push(frame('Récords del mes','Días récord',`<div class="ep-grid3 ep-rec">${rc('Más pedidos',P)}${rc('Más chats',C)}${rc('Más consultas',Q)}</div>${mins.length?`<p class="ep-note">Los mínimos del mes fueron ${mins.join(', ')}.</p>`:''}`,{dark:true}));
-    { const A=pasosModel(y,m,recs); if(A.length) slides.push(frame('Para el mes que viene','Próximos pasos',`<ol class="ep-pasos" style="gap:7px">${A.map(a=>`<li style="padding-top:9px;padding-bottom:9px;font-size:16px;line-height:1.35"><b>${esc(a.q)}</b><span>${esc(a.t)}<br><span style="font-size:13px;color:${PDFC.muted}">Plazo: <b style="color:${PDFC.ink}">${esc(a.plazo||'—')}</b> · Estado: <b style="color:${a.hecho?PDFC.green:PDFC.red}">${esc(pasoEstadoTxt(a))}</b></span></span></li>`).join('')}</ol>`)); }
+    // (Hoja "Próximos pasos": quitada del PDF a pedido)
     slides.push(...waAnexosSlides(y,m,frame));
     // Orden de presentación: resumen → ventas → clientes → atención por WhatsApp → diagnóstico y próximos pasos → anexos
     const RANK=[['Resumen para presentar',1],['Ventas en Yiqi',2],['WhatsApp · cargados',2.5],['Clientes · Origen',3],['Tienda online',3.5],['Resumen del mes',4],['Embudo del mes',5],['Contra otros períodos',6],['Por día de la semana',8],['Por día',7],['Entrega de pedidos',9],['Repartos',10],['Mercadería faltante',11],['Récords del mes',12],['Diagnóstico del mes',13],['Para el mes que viene',14],['Anexo',15]];
