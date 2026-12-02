@@ -5864,6 +5864,11 @@
   }
   .ped-subnav-btn:hover { color:var(--text); }
   .ped-subnav-btn.active { color:var(--blue);border-bottom-color:var(--blue); }
+
+/* Envíos Dentalab: filtro activo → borde naranja que titila */
+@keyframes edFilParpadeo{ 0%,100%{ box-shadow:0 0 0 2px rgba(245,158,11,.95), 0 0 10px rgba(245,158,11,.55); } 50%{ box-shadow:0 0 0 2px rgba(245,158,11,.25), 0 0 0 rgba(245,158,11,0); } }
+.ed-fil-on{ border-color:#f59e0b !important; animation:edFilParpadeo 1.3s ease-in-out infinite; border-radius:8px; }
+label.ed-fil-on{ color:#f59e0b !important; font-weight:700; padding:2px 6px; }
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if(typeof pdfjsLib!=="undefined")pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
@@ -76855,6 +76860,33 @@ window.edReprogramarSinAsignar = function() {
     });
   })();
 
+
+
+// ── Filtros activos que titilan (pedido de Alex): se ve de un vistazo qué filtro está puesto ──
+function _edMarcarFiltrosActivos(){
+  try {
+    const F = (typeof _edFiltros !== 'undefined') ? _edFiltros : {};
+    const marcar = (el, on) => { if (el) el.classList.toggle('ed-fil-on', !!on); };
+    ['repartidor', 'estado', 'transporte', 'cobro'].forEach(k => marcar(document.getElementById('ed-fil-' + k), F[k] && F[k] !== 'todos'));
+    document.querySelectorAll('#ed-search').forEach(el => marcar(el, (F.busqueda || '').trim()));
+    document.querySelectorAll('button[onclick*="soloPendienteVerificar=!"]').forEach(el => marcar(el, F.soloPendienteVerificar));
+    document.querySelectorAll('input[onchange*="buscarTodasFechas"]').forEach(el => marcar(el.closest('label'), F.buscarTodasFechas));
+  } catch (e) {}
+}
+(function(){
+  if (typeof edRenderLista === 'function' && !edRenderLista._conFiltros) {
+    const o = edRenderLista;
+    edRenderLista = function(){ const r = o.apply(this, arguments); _edMarcarFiltrosActivos(); return r; };
+    edRenderLista._conFiltros = true;
+  }
+  if (typeof renderEnviosDentalabPanel === 'function' && !renderEnviosDentalabPanel._conFiltros) {
+    const o2 = renderEnviosDentalabPanel;
+    renderEnviosDentalabPanel = function(){ const r = o2.apply(this, arguments); _edMarcarFiltrosActivos(); return r; };
+    window.renderEnviosDentalabPanel = renderEnviosDentalabPanel;
+    renderEnviosDentalabPanel._conFiltros = true;
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'ed-search') _edMarcarFiltrosActivos(); }, true);
+})();
 
 // ══════════════════════════════════════════════════════════════
 // REFRESH GLOBAL — Admin fuerza recarga en todos los navegadores
