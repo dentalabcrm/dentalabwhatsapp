@@ -24596,6 +24596,16 @@ function pedObsModificado() {
   ta.focus();
 }
 
+// Condiciones comerciales: se AGREGAN al final de las Observaciones (no reemplazan lo escrito)
+function pedObsCondiciones(n) {
+  const ta = document.getElementById('ped-obs');
+  if (!ta) return;
+  const txt = n === 2 ? '• Validez del presupuesto: 7 (siete) días corridos a partir de la fecha de emisión.\n\n• Medios de pago: efectivo, depósito o transferencia bancaria, tarjetas de débito y tarjetas de crédito en un pago.\n\n• Costo de envío: en caso de corresponder, se cotizará por separado y se adicionará al importe final, según las dimensiones, el peso y el destino del pedido.' : '• Validez del presupuesto: 7 (siete) días corridos a partir de la fecha de emisión.\n\n• Medios de pago: efectivo, depósito o transferencia bancaria, tarjetas de débito.\n\n• Costo de envío: en caso de corresponder, se cotizará por separado y se adicionará al importe final, según las dimensiones, el peso y el destino del pedido.';
+  const act = ta.value.trim();
+  ta.value = (act ? act + '\n\n' : '') + txt;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.focus();
+}
 // Botones "CARGADO: JUAN" / "CARGADO: JUAN · RETIRA JORGE": reemplazan las Observaciones (como las otras plantillas)
 function pedObsCargado(retiraJorge) {
   const ta = document.getElementById('ped-obs');
@@ -62220,6 +62230,8 @@ function _registrarUsoFrecuente(sku, nombre) {
           <button type="button" onclick="pedObsModificado()" style="padding:4px 10px;border-radius:7px;border:1px solid #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega MODIFICADO V2. AGREGO: encima del texto actual">✏️ MODIFICADO V2</button>
           <button type="button" onclick="pedObsCargado(true)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN / RETIRA JORGE">CARGADO: JUAN · RETIRA JORGE</button>
           <button type="button" onclick="pedObsCargado(false)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN">CARGADO: JUAN</button>
+          <button type="button" onclick="pedObsCondiciones(1)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega al final: validez 7 días, medios de pago (sin crédito) y costo de envío">📄 Condiciones comerciales</button>
+          <button type="button" onclick="pedObsCondiciones(2)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega al final: validez 7 días, medios de pago (con crédito en un pago) y costo de envío">📄 Condiciones comerciales 2</button>
         </div>
         <div id="ped-obs-envio-inputs" style="display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
@@ -63606,6 +63618,8 @@ function _registrarUsoFrecuente(sku, nombre) {
           <button type="button" onclick="pedObsModificado()" style="padding:4px 10px;border-radius:7px;border:1px solid #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega MODIFICADO V2. AGREGO: encima del texto actual">✏️ MODIFICADO V2</button>
           <button type="button" onclick="pedObsCargado(true)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN / RETIRA JORGE">CARGADO: JUAN · RETIRA JORGE</button>
           <button type="button" onclick="pedObsCargado(false)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN">CARGADO: JUAN</button>
+          <button type="button" onclick="pedObsCondiciones(1)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega al final: validez 7 días, medios de pago (sin crédito) y costo de envío">📄 Condiciones comerciales</button>
+          <button type="button" onclick="pedObsCondiciones(2)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega al final: validez 7 días, medios de pago (con crédito en un pago) y costo de envío">📄 Condiciones comerciales 2</button>
         </div>
         <div id="ped-obs-envio-inputs" style="display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
