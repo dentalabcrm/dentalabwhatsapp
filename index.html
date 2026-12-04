@@ -24596,6 +24596,15 @@ function pedObsModificado() {
   ta.focus();
 }
 
+// Botones "CARGADO: JUAN" / "CARGADO: JUAN · RETIRA JORGE": reemplazan las Observaciones (como las otras plantillas)
+function pedObsCargado(retiraJorge) {
+  const ta = document.getElementById('ped-obs');
+  if (!ta) return;
+  ta.value = retiraJorge ? 'CARGADO: JUAN\nRETIRA JORGE' : 'CARGADO: JUAN';
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.focus();
+}
+
 const _YIQI_INV_CONDVENTA = {3:'Contado',9:'Cuenta Corriente',4:'Cuenta Corriente - 30 dias',5:'Mercado Pago',7:'Tarjeta de Credito',8:'Tarjeta de Debito',6:'Transferencia Bancaria',10:'15 + 15 dias F.P.F.',2:'15 Dias Fecha de Factura',1:'30 Dias Fecha de Factura'};
 const _YIQI_INV_LISTA     = {4:'Lista 1 - Contado',5:'Lista 2 - General',31:'Lista Mayorista',2:'Lista Reventa'};
 const _YIQI_INV_PUVE      = {2:'4',8:'5',12:'6',15:'7',16:'9',14:'98',7:'99',9:'RV - YiQi'};
@@ -62209,6 +62218,8 @@ function _registrarUsoFrecuente(sku, nombre) {
           <button type="button" onclick="pedObsPlantilla(7)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">ENVIAR · Link Pago</button>
           <button type="button" onclick="pedObsPlantilla(9)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;border-color:#1e3a5f;">ENVIAR · 🚚 Transporte</button>
           <button type="button" onclick="pedObsModificado()" style="padding:4px 10px;border-radius:7px;border:1px solid #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega MODIFICADO V2. AGREGO: encima del texto actual">✏️ MODIFICADO V2</button>
+          <button type="button" onclick="pedObsCargado(true)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN / RETIRA JORGE">CARGADO: JUAN · RETIRA JORGE</button>
+          <button type="button" onclick="pedObsCargado(false)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN">CARGADO: JUAN</button>
         </div>
         <div id="ped-obs-envio-inputs" style="display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
@@ -63593,6 +63604,8 @@ function _registrarUsoFrecuente(sku, nombre) {
           <button type="button" onclick="pedObsPlantilla(7)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">ENVIAR · Link Pago</button>
           <button type="button" onclick="pedObsPlantilla(9)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;border-color:#1e3a5f;">ENVIAR · 🚚 Transporte</button>
           <button type="button" onclick="pedObsModificado()" style="padding:4px 10px;border-radius:7px;border:1px solid #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Agrega MODIFICADO V2. AGREGO: encima del texto actual">✏️ MODIFICADO V2</button>
+          <button type="button" onclick="pedObsCargado(true)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN / RETIRA JORGE">CARGADO: JUAN · RETIRA JORGE</button>
+          <button type="button" onclick="pedObsCargado(false)" style="padding:4px 10px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;" title="Pone en Observaciones: CARGADO: JUAN">CARGADO: JUAN</button>
         </div>
         <div id="ped-obs-envio-inputs" style="display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
