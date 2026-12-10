@@ -5872,7 +5872,8 @@
   /* ══════════ ESTADÍSTICA WHATSAPP (pestaña 📊 Estadística) ══════════ */
   #panel-estadistica { --est-ok:#22c55e; --est-warn:#f59e0b; --est-bad:#ef4444; --est-acc:var(--green); }
   body.light-mode #panel-estadistica { --est-ok:#15803d; --est-warn:#b45309; --est-bad:#b91c1c; }
-  .est-wrap { padding:20px 28px 60px; display:grid; gap:18px; font-family:'DM Sans',sans-serif; color:var(--text); }
+  #panel-estadistica.est-drop{outline:3px dashed #10b981;outline-offset:-8px;border-radius:12px;background:rgba(16,185,129,.06)}
+.est-wrap { padding:20px 28px 60px; display:grid; gap:18px; font-family:'DM Sans',sans-serif; color:var(--text); }
   .est-top { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; justify-content:space-between; }
   .est-top h2 { margin:0; font-size:20px; font-weight:800; color:var(--text); }
   .est-top p { margin:2px 0 0; font-size:12.5px; color:var(--text3); }
@@ -65798,7 +65799,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       <div class="est-top">
         <div><h2>📊 Estadística WhatsApp</h2><p>Carga diaria de chats, consultas y pedidos. Tocá una celda para cargar y repartir por tipo.</p></div>
         <div class="est-month"><button data-est="prev" aria-label="Mes anterior">‹</button><span>${MONTHS[m]} ${y}</span><button data-est="next" aria-label="Mes siguiente">›</button></div>
-        <div class="est-actions"><button class="est-btn" data-est="today">Hoy</button><button class="est-btn" data-est="flt-new" title="Anotar un producto que un cliente pidió y no hay stock">＋ Faltante</button><button class="est-btn" data-est="config">⚙ Columnas y tipos</button><button class="est-btn" data-est="xlsx">⬇ Exportar Excel</button><button class="est-btn primary" data-est="pdf" title="Versión para presentar: resumen, diagnóstico, próximos pasos y los 10 principales de cada lista">⬇ PDF para presentar</button><button class="est-btn" data-est="pdf-full" title="Incluye las listas completas de clientes y pedidos">⬇ PDF completo</button><button class="est-btn" data-est="pdf-web" title="Informe aparte de los pedidos de la tienda online (Origen Web)">⬇ PDF Web</button></div>
+        <div class="est-actions"><button class="est-btn" data-est="today">Hoy</button><button class="est-btn" data-est="flt-new" title="Anotar un producto que un cliente pidió y no hay stock">＋ Faltante</button><button class="est-btn" data-est="config">⚙ Columnas y tipos</button><button class="est-btn" data-est="xlsx-imp" title="También podés arrastrar el Excel de tu planilla sobre esta pantalla">⬆ Importar Excel</button><button class="est-btn" data-est="xlsx">⬇ Exportar Excel</button><button class="est-btn primary" data-est="pdf" title="Versión para presentar: resumen, diagnóstico, próximos pasos y los 10 principales de cada lista">⬇ PDF para presentar</button><button class="est-btn" data-est="pdf-full" title="Incluye las listas completas de clientes y pedidos">⬇ PDF completo</button><button class="est-btn" data-est="pdf-web" title="Informe aparte de los pedidos de la tienda online (Origen Web)">⬇ PDF Web</button></div>
       </div>`;
     h+=`<div class="est-views" role="tablist"><button class="${view==='planilla'?'on':''}" data-est="v-planilla" role="tab">📋 Planilla</button><button class="${view==='informe'?'on':''}" data-est="v-informe" role="tab">📈 Informe del mes</button><button class="${view==='anual'?'on':''}" data-est="v-anual" role="tab">📅 Comparativa anual</button></div>`;
     if(!loaded) h+=`<div class="est-notice">Cargando datos de Firebase…</div>`;
@@ -67174,9 +67175,150 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   }
 
+  /* ---------- Importar el Excel de la planilla (botón o arrastrando el archivo) ----------
+     Toma cada hoja "ESTADISTICA <MES><AA>" (si hay una sola hoja sin mes, va al mes que estás mirando),
+     los días de la columna DIA ("Martes 1", o una fecha) y las columnas CHATS / CONSULTAS / ENVIOS / RETIROS
+     y PEDIDOS LISTA DIFUSION / ESTADOS / CHATBOT (al reparto "Origen del pedido"). CANT. DE PEDIDOS solo se
+     usa si ese día no tiene envíos ni retiros (si no, el CRM lo calcula solo). Antes de guardar muestra
+     qué va a cargar y qué días ya tenían otros números. Las celdas vacías no borran nada. */
+  const impNz=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  function impLeerLibro(wb){
+    const res=[],avisos=[];
+    const pe=metric('pedidos'),grp=pe&&(pe.groups.find(g=>g.id==='origen')||pe.groups.find(g=>g.options.some(o=>/difusi/i.test(o.label))));
+    const opt=re=>grp&&(grp.options.find(o=>re.test(impNz(o.label)))||null);
+    const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+    for(const nombre of wb.SheetNames){
+      const N=impNz(nombre).replace('SETIEMBRE','SEPTIEMBRE');
+      const mm=N.match(/(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\s*'?\s*(\d{2,4})?/);
+      let y,m;
+      if(mm){ m=MESES.indexOf(mm[1]); y=mm[2]?(mm[2].length===2?2000+(+mm[2]):+mm[2]):cur.y; }
+      else if(wb.SheetNames.length===1){ y=cur.y; m=cur.m; avisos.push(`La hoja "${nombre}" no dice el mes: se toma ${MONTHS[m]} ${y} (el mes que estás mirando).`); }
+      else { avisos.push(`Se salteó la hoja "${nombre}" (no dice qué mes es).`); continue; }
+      const filas=XLSX.utils.sheet_to_json(wb.Sheets[nombre],{header:1,defval:null,raw:true});
+      let hi=-1,ciDia=0;
+      for(let r=0;r<Math.min(filas.length,40)&&hi<0;r++){ const f=filas[r]||[]; for(let c=0;c<f.length;c++){ if(/^(DIA|DIAS|FECHA)$/.test(impNz(f[c]))){hi=r;ciDia=c;break;} } }
+      if(hi<0){ avisos.push(`Se salteó la hoja "${nombre}" (no encontré la columna DIA).`); continue; }
+      const mapa=[];
+      (filas[hi]||[]).forEach((h,ci)=>{
+        if(ci===ciDia)return; const H=impNz(h); if(!H)return;
+        if(/DIFUSION/.test(H)){const o=opt(/DIFUSI/); if(o)mapa[ci]={og:o.id}; return;}
+        if(/ESTADO/.test(H)){const o=opt(/ESTADO/); if(o)mapa[ci]={og:o.id}; return;}
+        if(/CHATBOT|BOT/.test(H)){const o=opt(/CHATBOT|BOT/); if(o)mapa[ci]={og:o.id}; return;}
+        if(/CHAT/.test(H)){mapa[ci]={mk:'chats'};return;}
+        if(/CONSULTA/.test(H)){mapa[ci]={mk:'consultas'};return;}
+        if(/ENVIO/.test(H)){mapa[ci]={mk:'envios'};return;}
+        if(/RETIRO/.test(H)){mapa[ci]={mk:'retiros'};return;}
+        if(/PEDIDO/.test(H)){mapa[ci]={ped:true};return;}
+      });
+      if(!mapa.some(Boolean)){ avisos.push(`Se salteó la hoja "${nombre}" (no reconocí ninguna columna).`); continue; }
+      const n=dim(y,m); let nd=0;
+      for(let r=hi+1;r<filas.length;r++){
+        const f=filas[r]||[],raw=f[ciDia],A=impNz(raw);
+        if(/^TOTAL|^PROMEDIO/.test(A))break;
+        let d=null;
+        const dm=A.match(/^(DOMINGO|LUNES|MARTES|MIERCOLES|JUEVES|VIERNES|SABADO)\s+(\d{1,2})\b/)||A.match(/^(\d{1,2})$/);
+        if(dm) d=+(dm[2]||dm[1]);
+        else if(raw instanceof Date) d=raw.getDate();
+        else if(typeof raw==='number'&&raw>30000){ const dt=new Date(Math.round((raw-25569)*864e5)); d=dt.getUTCDate(); }
+        else { const fm=A.match(/^(\d{1,2})[\/\-.](\d{1,2})/); if(fm&&+fm[2]===m+1) d=+fm[1]; }
+        if(!d||d<1||d>n)continue;
+        const k=dkey(y,m,d),dia={k,y,m,d,v:{},og:{},ped:null,status:null};
+        mapa.forEach((dst,ci)=>{
+          if(!dst)return; const x=f[ci]; let val=null;
+          if(typeof x==='number'&&isFinite(x)) val=x;
+          else if(typeof x==='string'){ const X=impNz(x); if(/NO LABORAL/.test(X)) dia.status='nolaboral'; else if(/FERIADO/.test(X)) dia.status='feriado'; else if(/^\d+$/.test(X)) val=+X; }
+          if(val==null||val<0)return; val=Math.round(val);
+          if(dst.mk) dia.v[dst.mk]=val; else if(dst.og) dia.og[dst.og]=val; else if(dst.ped) dia.ped=val;
+        });
+        if(dia.ped!=null&&dia.v.envios==null&&dia.v.retiros==null) dia.v.pedidos=dia.ped;
+        if(dia.status==='nolaboral'&&new Date(y,m,d).getDay()===0) dia.status=null; // los domingos ya son no laborales
+        if(Object.keys(dia.v).length||Object.keys(dia.og).length||dia.status){ res.push(dia); nd++; }
+      }
+      if(!nd) avisos.push(`La hoja "${nombre}" no tiene días con datos.`);
+    }
+    return {dias:res,avisos,grupo:grp?grp.id:null};
+  }
+  function impDiferencias(it,grupo){
+    const ya=days[it.k],out=[]; if(!ya||!ya.v)return out;
+    for(const [mk,x] of Object.entries(it.v)){ const t=num(ya.v[mk]&&ya.v[mk].t); if(t!=null&&t!==x) out.push({campo:(metric(mk)||{}).label||mk,crm:t,xls:x}); }
+    if(grupo) for(const [oid,x] of Object.entries(it.og)){ const t=optVal(ya,'pedidos',grupo,oid); if(t!=null&&t!==x){ const g=metric('pedidos').groups.find(g=>g.id===grupo),o=g&&g.options.find(o=>o.id===oid); out.push({campo:'Pedidos '+(o?o.label:oid),crm:t,xls:x}); } }
+    return out;
+  }
+  async function impGuardar(imp,pisar){
+    const up={};
+    for(const it of imp.dias){
+      const base=clone(days[it.k]||{}); base.v=base.v||{};
+      for(const [mk,x] of Object.entries(it.v)){ base.v[mk]=base.v[mk]||{}; if(pisar||num(base.v[mk].t)==null) base.v[mk].t=x; }
+      if(imp.grupo&&Object.keys(it.og).length){
+        base.v.pedidos=base.v.pedidos||{}; base.v.pedidos.g=base.v.pedidos.g||{}; const g=base.v.pedidos.g[imp.grupo]=base.v.pedidos.g[imp.grupo]||{};
+        for(const [oid,x] of Object.entries(it.og)) if(pisar||num(g[oid])==null) g[oid]=x;
+      }
+      if(it.status&&(pisar||!base.status)) base.status=it.status;
+      up[it.k]=cleanDay({...base,date:it.k});
+    }
+    if(typeof db==='undefined'){ toast('⚠ Sin conexión a Firebase','warn'); return false; }
+    fbStatus('syncing','↑ Guardando…');
+    try{ await db.ref(EST_FB+'/dias').update(up); fbStatus('online','☁ Sincronizado'); return true; }
+    catch(e){ fbStatus('offline','⚠ Error al guardar'); toast('⚠ No se pudo importar: '+(e&&e.message||e),'warn'); return false; }
+  }
+  async function impArchivo(file){
+    if(!file)return;
+    if(!/\.(xlsx|xlsm|xls|ods|csv)$/i.test(file.name||'')){ toast('⚠ Ese archivo no es un Excel: arrastrá el .xlsx de la planilla','warn'); return; }
+    if(typeof XLSX==='undefined'){ toast('⚠ No se pudo leer Excel (falta la librería). Recargá la página.','warn'); return; }
+    let imp;
+    try{ const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true}); imp=impLeerLibro(wb); }
+    catch(e){ console.error('[Estadística] Importar',e); toast('⚠ No se pudo leer el Excel: '+(e&&e.message||e),'warn'); return; }
+    if(!imp.dias.length){ toast('⚠ No encontré días para cargar. '+(imp.avisos[0]||''),'warn'); return; }
+    impMostrar(imp,file.name);
+  }
+  function impMostrar(imp,nombre){
+    document.getElementById('est-imp-bd')?.remove();
+    const meses={};
+    imp.dias.forEach(it=>{ const key=it.y+'-'+it.m; const x=meses[key]=meses[key]||{y:it.y,m:it.m,dias:0,tot:{},fer:0};
+      if(Object.keys(it.v).length||Object.keys(it.og).length)x.dias++; if(it.status)x.fer++;
+      for(const [mk,v] of Object.entries(it.v)) x.tot[mk]=(x.tot[mk]||0)+v;
+      const p=(it.v.envios||0)+(it.v.retiros||0)||(it.v.pedidos||0); x.tot._ped=(x.tot._ped||0)+p; });
+    const lbl={chats:'Chats',consultas:'Consultas',envios:'Envíos',retiros:'Retiros'};
+    const resumen=Object.values(meses).sort((a,b)=>a.y-b.y||a.m-b.m).map(x=>`<li><b>${esc(MONTHS[x.m][0].toUpperCase()+MONTHS[x.m].slice(1))} ${x.y}</b> · ${x.dias} día${x.dias!==1?'s':''} con datos${x.fer?` · ${x.fer} feriado${x.fer!==1?'s':''}/no laboral`:''}<br><span style="opacity:.8">${Object.keys(lbl).filter(k=>x.tot[k]!=null).map(k=>lbl[k]+' '+fmtN(x.tot[k])).concat(x.tot._ped?['Pedidos '+fmtN(x.tot._ped)]:[]).join(' · ')}</span></li>`).join('');
+    const difs=[]; imp.dias.forEach(it=>impDiferencias(it,imp.grupo).forEach(df=>difs.push({...df,dia:dayLabel(it.y,it.m,it.d)})));
+    const tabla=difs.length?`<p style="margin:12px 0 6px;font-weight:700;color:#f59e0b">⚠ ${difs.length} dato${difs.length!==1?'s':''} ya tenía${difs.length!==1?'n':''} otro número en el CRM:</p>
+      <div style="max-height:200px;overflow:auto;border:1px solid rgba(148,163,184,.3);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;opacity:.75"><th style="padding:5px 8px">Día</th><th>Dato</th><th>CRM</th><th>Excel</th></tr>${difs.map(df=>`<tr style="border-top:1px solid rgba(148,163,184,.2)"><td style="padding:4px 8px">${esc(df.dia)}</td><td>${esc(df.campo)}</td><td>${fmtN(df.crm)}</td><td><b>${fmtN(df.xls)}</b></td></tr>`).join('')}</table></div>`:'';
+    const bd=document.createElement('div'); bd.id='est-imp-bd';
+    bd.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    bd.innerHTML=`<div style="background:var(--panel,#0f1b2d);color:var(--text,#e2e8f0);border:1px solid rgba(148,163,184,.3);border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:13.5px;line-height:1.45">
+      <h3 style="margin:0 0 4px;font-size:17px">⬆ Importar estadística</h3>
+      <p style="margin:0 0 10px;opacity:.7;font-size:12.5px">${esc(nombre||'')}</p>
+      <ul style="margin:0;padding-left:18px">${resumen}</ul>
+      ${imp.avisos.length?`<p style="margin:10px 0 0;font-size:12px;opacity:.75">${imp.avisos.map(esc).join('<br>')}</p>`:''}
+      ${tabla}
+      <p style="margin:12px 0 0;font-size:12px;opacity:.7">Las celdas vacías del Excel no borran nada. Los repartos por tipo que ya cargaste en el CRM se mantienen.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+        <button class="est-btn" data-imp="no">Cancelar</button>
+        ${difs.length?`<button class="est-btn" data-imp="completar" title="Deja los números del CRM y solo completa lo que está vacío">Dejar los del CRM y completar lo vacío</button><button class="est-btn primary" data-imp="pisar">Usar los números del Excel</button>`:`<button class="est-btn primary" data-imp="pisar">Cargar</button>`}
+      </div></div>`;
+    document.body.appendChild(bd);
+    const cerrar=()=>bd.remove();
+    bd.addEventListener('click',async e=>{
+      if(e.target===bd){cerrar();return;}
+      const b=e.target.closest('[data-imp]'); if(!b)return; const a=b.dataset.imp;
+      if(a==='no'){cerrar();return;}
+      bd.querySelectorAll('[data-imp]').forEach(x=>x.disabled=true); b.textContent='Guardando…';
+      if(await impGuardar(imp,a==='pisar')){
+        cerrar(); const p=imp.dias[imp.dias.length-1]; cur={y:p.y,m:p.m}; render();
+        toast(`✓ Estadística importada: ${imp.dias.length} día${imp.dias.length!==1?'s':''}`,'ok');
+      } else { bd.querySelectorAll('[data-imp]').forEach(x=>x.disabled=false); b.textContent='Reintentar'; }
+    });
+    document.addEventListener('keydown',function esc1(e){ if(e.key==='Escape'&&document.getElementById('est-imp-bd')){cerrar();document.removeEventListener('keydown',esc1,true);} },true);
+  }
+
   /* ---------- eventos (solo dentro del panel) ---------- */
   function bind(){
     const panel=document.getElementById('panel-estadistica'); if(!panel||panel._estBound)return; panel._estBound=true;
+    // Arrastrar el Excel sobre la pantalla de Estadística (se marca con un borde verde)
+    const hayArchivo=e=>Array.from((e.dataTransfer&&e.dataTransfer.types)||[]).includes('Files');
+    panel.addEventListener('dragover',e=>{ if(!hayArchivo(e))return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy'; panel.classList.add('est-drop'); });
+    panel.addEventListener('dragleave',e=>{ if(!panel.contains(e.relatedTarget)) panel.classList.remove('est-drop'); });
+    panel.addEventListener('drop',e=>{ if(!hayArchivo(e))return; e.preventDefault(); e.stopPropagation(); panel.classList.remove('est-drop'); impArchivo(e.dataTransfer.files&&e.dataTransfer.files[0]); });
     panel.addEventListener('click',e=>{
       const t=e.target.closest('button,[data-est]');if(!t||!panel.contains(t))return;
       const a=t.dataset.est;
@@ -67186,6 +67328,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       if(a==='today'){cur={y:now.getFullYear(),m:now.getMonth()};render();return}
       if(a==='config'){openDrawer('config',{cfg:clone(config)});return}
       if(a==='xlsx'){exportXlsx();return}
+      if(a==='xlsx-imp'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xlsm,.xls,.ods,.csv'; inp.onchange=()=>impArchivo(inp.files&&inp.files[0]); inp.click(); return; }
       if(a==='pdf'){pdfCompleto=false;exportPdf();return}
       if(a==='pdf-web'){exportPdfWeb();return}
       if(a==='pdf-full'){pdfCompleto=true;exportPdf().finally(()=>{pdfCompleto=false;});return}
