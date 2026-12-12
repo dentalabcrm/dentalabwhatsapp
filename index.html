@@ -68854,7 +68854,7 @@ function _edFormatEnvioTexto(e) {
   // "Pago en origen/destino" para ese transporte, y tratarlo igual que "origen"
   // a la hora de decidir si corresponde repetir la instrucción de cobro.
   const _esOCA = e.transporte === 'OCA';
-  const _pago = (esEnviosDentalab === false && !_esOCA) ? (e.pagoEnvio || _edDefaultPagoEnvio(e.transporte)) : (_esOCA ? 'origen' : null);
+  const _pago = (esEnviosDentalab === false && !_esOCA) ? (_edPagoDe(e)) : (_esOCA ? 'origen' : null);
   if (esEnviosDentalab === false) {
     if (!_esOCA && _pago) clienteLinea += ` (${_pago === 'origen' ? 'Pago en origen' : 'Pago en destino'})`;
     if (e.tipoEntrega === 'domicilio') clienteLinea += ` (A domicilio)`;
@@ -69180,6 +69180,16 @@ fbListen(ED_FB_PATH, data => {
   });
   _edLastSaveHash = null; // limpiar hash para no bloquear próximos updates
   _edFirebaseReady = true; // Firebase cargó — ahora es seguro escribir
+  // Correo Argentino siempre es pago en origen: corregir los que quedaron guardados distinto
+  try {
+    const _soloLect = (typeof edEsSoloLectura === 'function') && edEsSoloLectura();
+    _edEnvios.forEach(e => {
+      if (_edEsCorreoArg(e.transporte) && e.pagoEnvio !== 'origen') {
+        e.pagoEnvio = 'origen';
+        if (!_soloLect && typeof edSaveEnvioById === 'function') edSaveEnvioById(e.id);
+      }
+    });
+  } catch (err) { console.warn('[correo-origen]', err); }
   edUpdateBadge();
   const panel = document.getElementById('panel-envios-dentalab');
   if (panel && panel.classList.contains('active')) edRenderLista();
@@ -70006,9 +70016,9 @@ function edRenderCardMobile(e, color) {
   // Pago en origen / destino (no aplica a Envíos Dentalab)
   var pagoEnvioHtml = '';
   if (e.transporte && e.transporte !== 'Envíos Dentalab' && e.transporte !== 'OCA') {
-    var _curPagoMob = e.pagoEnvio || _edDefaultPagoEnvio(e.transporte);
+    var _curPagoMob = _edPagoDe(e);
     var _repBloqMob = ['Esteban','Mayuri','Dentalab Repartos','Logistica Muñoz'];
-    var _esRepBloqMob = _repBloqMob.includes((typeof authCurrentUser !== 'undefined' && authCurrentUser?.name) || '') || edEsSoloLectura();
+    var _esRepBloqMob = _repBloqMob.includes((typeof authCurrentUser !== 'undefined' && authCurrentUser?.name) || '') || edEsSoloLectura() || _edEsCorreoArg(e.transporte);
     var _pagoLabelMob = _curPagoMob === 'origen' ? '🚚 Pago en origen' : _curPagoMob === 'destino' ? '🏠 Pago en destino' : '⚠ ¿Pago en destino o en origen?';
     if (_esRepBloqMob) {
       pagoEnvioHtml = '<div class="ed-mob-card-info-row"><span class="icon">💳</span><span style="' + (_curPagoMob?'':'color:#f59e0b;') + '">' + _pagoLabelMob + '</span></div>';
@@ -70850,8 +70860,8 @@ function edRenderCard(e, color) {
               ${e.transporte && !(e.transporte === 'Envíos Dentalab' && ['Esteban','Mayuri','Dentalab Repartos','Logistica Muñoz'].includes(authCurrentUser?.name||'')) ? `<span style="font-size:12px;font-weight:600;color:var(--text);">🚛 ${escHtml(e.transporte)}</span>` : ''}
               ${(e.transporte && e.transporte !== 'Envíos Dentalab' && e.transporte !== 'OCA') ? (() => {
                 const _repBloq = ['Esteban','Mayuri','Dentalab Repartos','Logistica Muñoz'];
-                const _esRepBloq = _repBloq.includes(authCurrentUser?.name||'') || edEsSoloLectura();
-                const _curPago = e.pagoEnvio || _edDefaultPagoEnvio(e.transporte);
+                const _esRepBloq = _repBloq.includes(authCurrentUser?.name||'') || edEsSoloLectura() || _edEsCorreoArg(e.transporte);
+                const _curPago = _edPagoDe(e);
                 const _pagoLabel = _curPago === 'origen' ? '🚚 Pago en origen' : _curPago === 'destino' ? '🏠 Pago en destino' : '⚠ ¿Pago en destino o en origen?';
                 return _esRepBloq
                   ? `<span style="font-size:11px;font-weight:600;color:${_curPago?'var(--text)':'#f59e0b'};">${_pagoLabel}</span>`
@@ -72176,7 +72186,7 @@ function edGuardarForm(existingId) {
       }
 
       // Guardar con nuevo log
-      const _pagoEnvioEdit = pagoEnvioForm || prev.pagoEnvio || _edDefaultPagoEnvio(transporte);
+      const _pagoEnvioEdit = /correo\s*arg/i.test(String(transporte||'')) ? 'origen' : (pagoEnvioForm || prev.pagoEnvio || _edDefaultPagoEnvio(transporte));
       _edEnvios[idx] = { ...prev, cliente, nroPedido, direccion, tipoEntrega, fecha, horario, repartidorId: reprtId, estado, observaciones: obs, telefono, costoEnvio, cobro: cobroFinal, cobroCustom, montoEfectivo, montoDolares, vendedor, transporte, pagoEnvio: _pagoEnvioEdit, updatedAt: now, estadoLog: newLogFinal, _alertasRepartidor: _alertasNuevas, esCombo, comboItems: esCombo ? comboItems : null };
 
       // ── Caso especial: cambió a Transferencia ──────────────────────────────
@@ -72392,7 +72402,7 @@ function edGuardarForm(existingId) {
         { estado: 'facturado', label: 'Facturado', icon: '🧾', ts: now + 1, autor },
       ];
     }
-    const _pagoEnvioDefault = pagoEnvioForm || _edDefaultPagoEnvio(transporte);
+    const _pagoEnvioDefault = /correo\s*arg/i.test(String(transporte||'')) ? 'origen' : (pagoEnvioForm || _edDefaultPagoEnvio(transporte));
     _edEnvios.push({ id, cliente, nroPedido, direccion, tipoEntrega, fecha, horario, repartidorId: reprtId, estado: estado||'pendiente', observaciones: obs, telefono, costoEnvio, cobro: cobroFinal, cobroCustom, montoEfectivo, montoDolares, vendedor, transporte, pagoEnvio: _pagoEnvioDefault, creadoAt: now, updatedAt: now, creadoPor: autor, estadoLog: _initLog, esCombo, comboItems: esCombo ? comboItems : null });
   }
 
@@ -72843,7 +72853,7 @@ function _crearEnvioDentalabDesde(datos) {
     ];
   }
   const transporte = datos.transporte || 'Envíos Dentalab';
-  const _pagoEnvioDefault = datos.pagoEnvio || (typeof _edDefaultPagoEnvio === 'function' ? _edDefaultPagoEnvio(transporte) : '');
+  const _pagoEnvioDefault = (/correo\s*arg/i.test(String(transporte||'')) ? 'origen' : (datos.pagoEnvio || (typeof _edDefaultPagoEnvio === 'function' ? _edDefaultPagoEnvio(transporte) : '')));
   const envioObj = {
     id,
     cliente: datos.cliente,
@@ -73878,7 +73888,7 @@ async function edEjecutarImportGCal(silencioso = false, _desdeOverride = null, _
         calEventId:   gcalId,
         gcalTitle:    summary,
         telefono:     telefonoGcal || '',
-        pagoEnvio:    pagoEnvioGcal || _edDefaultPagoEnvio(transporte || 'Envíos Dentalab'),
+        pagoEnvio:    /correo\s*arg/i.test(String(transporte||'')) ? 'origen' : (pagoEnvioGcal || _edDefaultPagoEnvio(transporte || 'Envíos Dentalab')),
         estadoLog:    (cobroFinalGcal === 'ya_pago' || cobroFinalGcal === 'solo_entregar') ? [{ estado: 'pago_acreditado', label: 'Pago acreditado', icon: '💳', ts: Date.now(), autor: (typeof authCurrentUser !== 'undefined' && authCurrentUser?.name) || 'Google Calendar' }] : [],
         esCombo:      esComboDetectado,
         comboItems:   esComboDetectado ? comboItemsDetectados : null,
@@ -75763,6 +75773,9 @@ window.edCheckCobroVerificar = edCheckCobroVerificar;
 setTimeout(edCheckCobroVerificar, 5000);
 setInterval(edCheckCobroVerificar, 60 * 60 * 1000);
 
+// Correo Argentino: SIEMPRE pago en origen (no se elige, aunque el PDF diga otra cosa)
+function _edEsCorreoArg(t) { return /correo\s*arg/i.test(String(t || '')); }
+function _edPagoDe(e) { if (!e) return null; if (_edEsCorreoArg(e.transporte)) return 'origen'; return e.pagoEnvio || _edDefaultPagoEnvio(e.transporte); }
 function _edDefaultPagoEnvio(transporte) {
   if (!transporte || transporte === 'Envíos Dentalab') return null;
   if (transporte === 'OCA' || transporte === 'Correo Argentino') return 'origen';
