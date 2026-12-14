@@ -5864,6 +5864,11 @@
   }
   .ped-subnav-btn:hover { color:var(--text); }
   .ped-subnav-btn.active { color:var(--blue);border-bottom-color:var(--blue); }
+
+/* Filtros activos de Envíos que titilan */
+@keyframes edFilParpadeo{ 0%,100%{ box-shadow:0 0 0 2px rgba(245,158,11,.95), 0 0 10px rgba(245,158,11,.55); } 50%{ box-shadow:0 0 0 2px rgba(245,158,11,.25), 0 0 0 rgba(245,158,11,0); } }
+.ed-fil-on{ border-color:#f59e0b !important; animation:edFilParpadeo 1.3s ease-in-out infinite; border-radius:8px; }
+label.ed-fil-on{ color:#f59e0b !important; font-weight:700; padding:2px 6px; }
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if(typeof pdfjsLib!=="undefined")pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
@@ -72116,6 +72121,44 @@ function edAPagarIr(id) {
   if (typeof renderEnviosDentalabPanel === 'function') renderEnviosDentalabPanel(); else edRenderLista();
 }
 window.edAPagarIr = edAPagarIr;
+// ── Filtros activos que titilan (pedido de Alex): se ve de un vistazo qué filtro está puesto ──
+function _edMarcarFiltrosActivos(){
+  try {
+    const F = (typeof _edFiltros !== 'undefined') ? _edFiltros : {};
+    const marcar = (el, on) => { if (el) el.classList.toggle('ed-fil-on', !!on); };
+    ['repartidor', 'estado', 'transporte', 'cobro'].forEach(k => document.querySelectorAll('#ed-fil-' + k).forEach(el => marcar(el, F[k] && F[k] !== 'todos')));
+    document.querySelectorAll('#ed-search').forEach(el => marcar(el, (F.busqueda || '').trim()));
+    document.querySelectorAll('button[onclick*="soloPendienteVerificar=!"]').forEach(el => marcar(el, F.soloPendienteVerificar));
+    document.querySelectorAll('button[onclick*="soloEnvioSinPagar=!"]').forEach(el => marcar(el, F.soloEnvioSinPagar));
+    document.querySelectorAll('input[onchange*="buscarTodasFechas"]').forEach(el => marcar(el.closest('label'), F.buscarTodasFechas));
+    // Fecha: titila "Hoy" si está en el día de hoy, "Todos" si no hay fecha, o el calendario si es otro día
+    const d = new Date(), hoyLocal = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hoyUTC = d.toISOString().slice(0, 10);
+    const esHoy = !!F.fecha && (F.fecha === hoyLocal || F.fecha === hoyUTC);
+    const btns = [...document.querySelectorAll('#panel-envios-dentalab button')].filter(b => (b.getAttribute('onclick') || '').includes('_edFiltros.fecha'));
+    btns.filter(b => b.textContent.trim() === 'Hoy').forEach(b => marcar(b, esHoy));
+    btns.filter(b => (b.getAttribute('onclick') || '').includes("_edFiltros.fecha=''") && /Todos/.test(b.textContent)).forEach(b => marcar(b, !F.fecha));
+    document.querySelectorAll('#ed-fil-fecha').forEach(el => marcar(el, F.fecha && !esHoy));
+  } catch (e) {}
+}
+(function(){
+  const conectar = () => {
+    if (typeof edRenderLista === 'function' && !edRenderLista._conFiltros) {
+      const o = edRenderLista;
+      edRenderLista = function(){ const r = o.apply(this, arguments); _edMarcarFiltrosActivos(); return r; };
+      window.edRenderLista = edRenderLista;
+      edRenderLista._conFiltros = true;
+    }
+    if (typeof renderEnviosDentalabPanel === 'function' && !renderEnviosDentalabPanel._conFiltros) {
+      const o2 = renderEnviosDentalabPanel;
+      renderEnviosDentalabPanel = function(){ const r = o2.apply(this, arguments); _edMarcarFiltrosActivos(); return r; };
+      window.renderEnviosDentalabPanel = renderEnviosDentalabPanel;
+      renderEnviosDentalabPanel._conFiltros = true;
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', conectar); else conectar();
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'ed-search') _edMarcarFiltrosActivos(); }, true);
+})();
+
 // ── Verificar cobro (efectivo) del envío — exclusivo de Alex Samandjian, queda fijo una vez marcado ──
 function edToggleCobroVerificado(id) {
   if ((authCurrentUser?.name||'') !== 'Alex Samandjian') return;
