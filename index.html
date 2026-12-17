@@ -42278,7 +42278,6 @@ async function crearClienteEnYiqi(btnEl) {
   const prov   = g('clie-provincia');
   if (!nombre) { showToast('⚠ El Nombre es obligatorio', 'warn'); document.getElementById('clie-nombre')?.focus(); return; }
   if (!cuit)   { showToast('⚠ El CUIT / Documento es obligatorio', 'warn'); document.getElementById('clie-cuit')?.focus(); return; }
-  if (!prov)   { showToast('⚠ La Provincia es obligatoria', 'warn'); document.getElementById('clie-provincia')?.focus(); return; }
 
   // ── Detección de duplicado en YIQI_CLI_MAP ──
   if (typeof YIQI_CLI_MAP !== 'undefined') {
@@ -42412,7 +42411,6 @@ function exportClienteXLS() {
   const cuit   = g('clie-cuit');
   if (!nombre)   { showToast('⚠ El Nombre es obligatorio','warn'); document.getElementById('clie-nombre')?.focus(); return; }
   if (!cuit)     { showToast('⚠ El CUIT / Documento es obligatorio','warn'); document.getElementById('clie-cuit')?.focus(); return; }
-  if (!g('clie-provincia')) { showToast('⚠ La Provincia / Estado es obligatoria','warn'); document.getElementById('clie-provincia')?.focus(); return; }
 
   const wb = XLSX.utils.book_new();
   const ws = {};
@@ -62013,7 +62011,7 @@ function _registrarUsoFrecuente(sku, nombre) {
 
       <!-- Provincia -->
       <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;padding:8px 0;">
-        <label style="font-size:13px;color:var(--text2);font-weight:600;">Provincia / Estado<span class="req">*</span></label>
+        <label style="font-size:13px;color:var(--text2);font-weight:600;">Provincia / Estado</label>
         <select id="clie-provincia" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;">
           <option value="">— Sin especificar —</option>
           <option>Capital Federal</option>
@@ -63401,7 +63399,7 @@ function _registrarUsoFrecuente(sku, nombre) {
 
       <!-- Provincia -->
       <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;padding:8px 0;">
-        <label style="font-size:13px;color:var(--text2);font-weight:600;">Provincia / Estado<span class="req">*</span></label>
+        <label style="font-size:13px;color:var(--text2);font-weight:600;">Provincia / Estado</label>
         <select id="clie-provincia" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;">
           <option value="">— Sin especificar —</option>
           <option>Capital Federal</option>
