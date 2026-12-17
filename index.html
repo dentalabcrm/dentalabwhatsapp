@@ -68232,6 +68232,22 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
   }, true);
 })();
 </script>
+<style>#yqc-c-nombre,#yqc-c-razon,#clie-nombre,#clie-razon{text-transform:uppercase;}#yqc-c-nombre::placeholder,#yqc-c-razon::placeholder,#clie-nombre::placeholder,#clie-razon::placeholder{text-transform:none;}</style>
+<script>
+// Nombre y Razón Social del cliente: se escriben en MAYÚSCULA mientras se tipea (panel de cliente de Yiqi)
+(function(){
+  const IDS = new Set(['yqc-c-nombre', 'yqc-c-razon', 'clie-nombre', 'clie-razon']);
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el || !IDS.has(el.id) || e.isComposing) return;
+    const v = el.value, up = v.toUpperCase();
+    if (v === up) return;
+    const a = el.selectionStart, b = el.selectionEnd;
+    el.value = up;
+    try { el.setSelectionRange(a, b); } catch (err) {}
+  }, true);
+})();
+</script>
 </body>
 
 <script>
