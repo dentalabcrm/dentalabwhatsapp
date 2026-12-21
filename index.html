@@ -66216,16 +66216,18 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       if(A) out.push(frame('Anexo · para hacer seguimiento','Pedidos sin concretar por antigüedad',`<div class="ep-grid4">${A.B.map(x=>`<div class="ep-card" style="border-top:6px solid ${x.c}"><span class="l">${x.t}</span><span class="b">${fmtN(x.n)}</span><span class="s">pedidos · ${fmt$(x.s)}</span><span class="s"><b>${fmtP(A.tot?x.s/A.tot:0)}</b> del total pendiente</span></div>`).join('')}</div>
         <p style="margin:10px 0 0;font-size:19px;color:${PDFC.ink}">En total hay <b>${fmtN(A.n)} pedidos</b> en "En espera de pago" hace más de 7 días, por <b>${fmt$(A.tot)}</b>${A.pctFact!=null?`: el <b>${fmtP(A.pctFact)}</b> de lo facturado por WhatsApp en ${MONTHS[m]} (${fmt$(A.fact)})`:''}.</p>
         <p class="ep-note">Cuanto más viejo es un pedido, menos probable es que se concrete: conviene empezar por los de 8 a 30 días. La lista completa, pedido por pedido, sigue en las próximas hojas.</p>`)); }
+    // Paginar por "líneas": un nombre largo ocupa 2 renglones, así la tabla nunca se sale de la hoja
+    const paginar=(arr,len)=>{ const pags=[]; let cur=[],u=0; arr.forEach((x,i)=>{ const w=len(x)>46?2:1; if(u+w>CAP&&cur.length){pags.push(cur);cur=[];u=0;} cur.push([x,i]); u+=w; }); if(cur.length) pags.push(cur); return pags; };
+    const rango=(pg,tot)=>tot>pg.length?` (${pg[0][1]+1}–${pg[pg.length-1][1]+1} de ${tot})`:'';
     if(!pdfCompleto){ const TOP=10; const nota=(n,t)=>n>TOP?` (${TOP} principales de ${n})`:'';
       const cg1='<colgroup><col style="width:5%"><col style="width:41%"><col style="width:11%"><col style="width:20%"><col style="width:13%"><col style="width:10%"></colgroup>';
       const cg2='<colgroup><col style="width:5%"><col style="width:12%"><col style="width:46%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>';
       const pie=n=>n>TOP?`<p class="ep-note">La lista completa está en el "PDF completo" y en la pestaña Estadística del CRM.</p>`:'';
-      if(L.perdidos.length) out.push(frame('Anexo · para hacer seguimiento',`Clientes para recontactar${nota(L.perdidos.length)}`,`<table class="ep-tb ep-anx">${cg1}<thead><tr><th>#</th><th${L_}>Cliente</th><th${L_}>Vendedor</th><th>Último pedido</th><th>Compraba por mes</th><th>Meses (de 6)</th></tr></thead><tbody>${L.perdidos.slice(0,TOP).map((c,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(c.cliente)}</td><td${L_}>${esc(c.vend)}</td><td>${fFecha(c.ult)}${c.ultN?' · N° '+esc(c.ultN):''}</td><td>${fmt$(c.prom)}</td><td>${c.meses}</td></tr>`).join('')}</tbody></table>${pie(L.perdidos.length)}`));
+      // Clientes para recontactar: la lista COMPLETA también en el PDF para presentar (en varias hojas si hace falta)
+      paginar(L.perdidos,c=>c.cliente.length).forEach(pg=>{
+        out.push(frame('Anexo · para hacer seguimiento',`Clientes para recontactar${rango(pg,L.perdidos.length)}`,`<table class="ep-tb ep-anx">${cg1}<thead><tr><th>#</th><th${L_}>Cliente</th><th${L_}>Vendedor</th><th>Último pedido</th><th>Compraba por mes</th><th>Meses (de 6)</th></tr></thead><tbody>${pg.map(([c,i])=>`<tr><td>${i+1}</td><td${L_}>${esc(c.cliente)}</td><td${L_}>${esc(c.vend)}</td><td>${fFecha(c.ult)}${c.ultN?' · N° '+esc(c.ultN):''}</td><td>${fmt$(c.prom)}</td><td>${c.meses}</td></tr>`).join('')}</tbody></table>`)); });
       if(L.espera.length) out.push(frame('Anexo · para hacer seguimiento',`Pedidos sin concretar${nota(L.espera.length)}`,`<table class="ep-tb ep-anx">${cg2}<thead><tr><th>#</th><th>N° pedido</th><th${L_}>Cliente</th><th${L_}>Vendedor</th><th>Monto</th><th>Días de espera</th></tr></thead><tbody>${L.espera.slice(0,TOP).map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.nro)}</td><td${L_}>${esc(p.cliente)}</td><td${L_}>${esc(p.vend)}</td><td>${fmt$(p.monto)}</td><td>${p.dias}</td></tr>`).join('')}</tbody></table>${pie(L.espera.length)}`));
       return out; }
-    // Paginar por "líneas": un nombre largo ocupa 2 renglones, así la tabla nunca se sale de la hoja
-    const paginar=(arr,len)=>{ const pags=[]; let cur=[],u=0; arr.forEach((x,i)=>{ const w=len(x)>46?2:1; if(u+w>CAP&&cur.length){pags.push(cur);cur=[];u=0;} cur.push([x,i]); u+=w; }); if(cur.length) pags.push(cur); return pags; };
-    const rango=(pg,tot)=>tot>pg.length?` (${pg[0][1]+1}–${pg[pg.length-1][1]+1} de ${tot})`:'';
     const cg1='<colgroup><col style="width:5%"><col style="width:41%"><col style="width:11%"><col style="width:20%"><col style="width:13%"><col style="width:10%"></colgroup>';
     const cg2='<colgroup><col style="width:5%"><col style="width:12%"><col style="width:46%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>';
     paginar(L.perdidos,c=>c.cliente.length).forEach(pg=>{
@@ -66454,7 +66456,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     let webRows=[]; try{ webRows=await todo([['EXTE_ID_EXTE','=',11],['PEDI_FECHA','>=',iso(d0)],['PEDI_FECHA','<',iso(d1)]]); }catch(e){ console.warn('[estadística] pedidos Web:',e.message); }
     // Agregar por mes y vendedor (filtros de nuevo acá por si Yiqi ignorara alguno)
     const agg={};
-    const crudos=rows.filter(r=>Number(r.EXTE_ID_EXTE)===13&&WA_VEND.some(x=>x.id===Number(r.VEHA_ID_VEHA))).map(r=>({PEDI_FECHA:r.PEDI_FECHA,AUDI_FECHA_ALTA:r.AUDI_FECHA_ALTA,PEDI_NUMERO_SOLO:r.PEDI_NUMERO_SOLO,VEHA_ID_VEHA:r.VEHA_ID_VEHA,CLIE_ID_CLIE:r.CLIE_ID_CLIE,CLIE_NOMBRE:r.CLIE_NOMBRE,PEDI_TOTAL_MD:r.PEDI_TOTAL_MD,PEDI_TOTAL:r.PEDI_TOTAL,DESC_ESTADO:r.DESC_ESTADO}));
+    const crudos=rows.filter(r=>Number(r.EXTE_ID_EXTE)===13&&WA_VEND.some(x=>x.id===Number(r.VEHA_ID_VEHA))).map(r=>({ID:r.ID!=null?r.ID:r.id,PEDI_FECHA:r.PEDI_FECHA,AUDI_FECHA_ALTA:r.AUDI_FECHA_ALTA,PEDI_NUMERO_SOLO:r.PEDI_NUMERO_SOLO,VEHA_ID_VEHA:r.VEHA_ID_VEHA,CLIE_ID_CLIE:r.CLIE_ID_CLIE,CLIE_NOMBRE:r.CLIE_NOMBRE,PEDI_TOTAL_MD:r.PEDI_TOTAL_MD,PEDI_TOTAL:r.PEDI_TOTAL,DESC_ESTADO:r.DESC_ESTADO}));
     rows.forEach(r=>{
       if(Number(r.EXTE_ID_EXTE)!==13) return;
       const v=WA_VEND.find(x=>x.id===Number(r.VEHA_ID_VEHA)); if(!v) return;
@@ -66808,6 +66810,142 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const ok=()=>{ if(btn){const o=btn.textContent;btn.textContent='✓ Copiado';setTimeout(()=>btn.textContent=o,1500);} };
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,()=>{prompt('Copiá la lista:',t);}); else prompt('Copiá la lista:',t);
   };
+  /* ---------- PRODUCTOS (unidades y facturación) y REVENDEDORES — pedidos de WhatsApp de Juan y Federico ---------- */
+  // Productos: renglones (DETALLE_DE_PEDIDO) de los pedidos FACTURADOS del mes (Entregado y Staging Out).
+  // Monto de cada renglón = cantidad × precio unitario final × (1 − bonificación %). El SKU 888 (sin SKU) se agrupa por su texto adicional.
+  const prodCache={}, prodLoading={};
+  async function prodFetch(y,m){
+    const D=await waEnsure(y,m); if(!D||D.err||!D.rows) throw new Error(D&&D.err?D.err:'Sin datos de Yiqi');
+    const kM=ymKey(y,m);
+    const peds=D.rows.filter(r=>{const f=new Date(r.PEDI_FECHA);return !isNaN(f)&&ymKey(f.getFullYear(),f.getMonth())===kM&&WA_FACT.test(String(r.DESC_ESTADO||'').trim())&&r.ID!=null;});
+    const ids=[...new Set(peds.map(r=>Number(r.ID)))];
+    if(!ids.length) return {lineas:[],ts:Date.now()};
+    const tok=await (window._yiqiGetTokenGlobal?window._yiqiGetTokenGlobal():null); if(!tok) throw new Error('SIN_LOGIN');
+    const H={'Authorization':'Bearer '+tok,'Content-Type':'application/json'};
+    const q=async(cols,filters,page)=>{ const r=await yiqiFetch('https://api.yiqi.com.ar/api/public/DETALLE_DE_PEDIDO/query?schemaId=328',{method:'POST',headers:H,
+        body:JSON.stringify({page,pageSize:500,columns:cols.map((f,i)=>({field:f,title:f,order:i+1})),filters})});
+      if(!r.ok) throw new Error('Yiqi HTTP '+r.status); const j=await r.json(); return j.data||j.items||(Array.isArray(j)?j:[]); };
+    let cols=['PEDI_ID_PEDI','MATE_CODIGO','MATE_NOMBRE','DEDP_SKU','DEDP_CANTIDAD','DEDP_PRECIO_UNITARIO_FINA','DEDP_BONIFICACION','DEDP_TEXTO_ADICIONAL'];
+    const lineas=[];
+    for(let i=0;i<ids.length;i+=100){
+      const lote=ids.slice(i,i+100), f=[{columnName:'PEDI_ID_PEDI',operator:'IN',value:lote}];
+      for(let p=1;p<=20;p++){
+        let d;
+        try{ d=await q(cols,f,p); }
+        catch(e){ if(cols.includes('MATE_NOMBRE')){ cols=cols.filter(c=>c!=='MATE_NOMBRE'); d=await q(cols,f,p); } else throw e; }
+        lineas.push(...d); if(d.length<500) break;
+      }
+    }
+    const ok=new Set(ids.map(String)), L=lineas.filter(l=>ok.has(String(l.PEDI_ID_PEDI)));
+    // Nombres de los productos: si el detalle no los trae, se buscan en MATERIAL por SKU
+    const sinNom=[...new Set(L.filter(l=>!l.MATE_NOMBRE).map(l=>String(l.MATE_CODIGO||l.DEDP_SKU||'').trim()).filter(Boolean))];
+    if(sinNom.length){ const nom={};
+      for(let i=0;i<sinNom.length;i+=150){ try{
+        const r=await yiqiFetch('https://api.yiqi.com.ar/api/public/MATERIAL/query?schemaId=328',{method:'POST',headers:H,body:JSON.stringify({page:1,pageSize:400,columns:[{field:'MATE_CODIGO',title:'SKU',order:1},{field:'MATE_NOMBRE',title:'Nombre',order:2}],filters:[{columnName:'MATE_CODIGO',operator:'IN',value:sinNom.slice(i,i+150)}]})});
+        if(r.ok){ const j=await r.json(); (j.data||j.items||[]).forEach(x=>{ nom[String(x.MATE_CODIGO||'').trim().toUpperCase()]=x.MATE_NOMBRE; }); }
+      }catch(e){} }
+      L.forEach(l=>{ if(!l.MATE_NOMBRE){ const k=String(l.MATE_CODIGO||l.DEDP_SKU||'').trim().toUpperCase(); if(nom[k]) l.MATE_NOMBRE=nom[k]; } });
+    }
+    return {lineas:L,ts:Date.now()};
+  }
+  function prodGet(y,m){
+    const k=ymKey(y,m); if(prodCache[k]) return prodCache[k];
+    if(!prodLoading[k]) prodLoading[k]=prodFetch(y,m).then(d=>{prodCache[k]=d;}).catch(e=>{prodCache[k]={err:e.message==='SIN_LOGIN'?'Para ver los productos hay que tener cargado el usuario de Yiqi en el CRM.':'No se pudieron leer los productos de Yiqi ('+e.message+').'};})
+      .finally(()=>{delete prodLoading[k]; try{ if(view==='informe'&&cur.y===y&&cur.m===m) render(); }catch(_){}});
+    return null;
+  }
+  async function prodEnsure(y,m){ const k=ymKey(y,m); if(prodCache[k]) return prodCache[k]; prodGet(y,m); await prodLoading[k]; return prodCache[k]; }
+  function prodModel(y,m){
+    const P=prodCache[ymKey(y,m)]; if(!P||P.err) return P||null;
+    const G={};
+    P.lineas.forEach(l=>{
+      const sku=String(l.MATE_CODIGO||l.DEDP_SKU||'').trim(), texto=String(l.DEDP_TEXTO_ADICIONAL||'').trim();
+      const qty=Number(l.DEDP_CANTIDAD)||0; if(!qty) return;
+      const monto=qty*(Number(l.DEDP_PRECIO_UNITARIO_FINA)||0)*(1-(Number(l.DEDP_BONIFICACION)||0)/100);
+      const manual=/^88[5-9]$/.test(sku);
+      const k=manual&&texto?sku+'|'+texto.toUpperCase():sku||texto||'?';
+      const g=(G[k]=G[k]||{sku:sku||'—',n:'',u:0,s:0,ped:new Set()});
+      g.n=g.n||(manual&&texto?texto:String(l.MATE_NOMBRE||texto||'').trim());
+      g.u+=qty; g.s+=monto; g.ped.add(String(l.PEDI_ID_PEDI));
+    });
+    const lista=Object.values(G).map(g=>({...g,ped:g.ped.size}));
+    const totS=lista.reduce((a,g)=>a+g.s,0), totU=lista.reduce((a,g)=>a+g.u,0);
+    return {lista,totS,totU,prods:lista.length,
+      topU:[...lista].sort((a,b)=>b.u-a.u||b.s-a.s).slice(0,10),
+      topS:[...lista].sort((a,b)=>b.s-a.s).slice(0,10)};
+  }
+  const prodNombre=g=>g.n?g.n:'(sin nombre en Yiqi)';
+  function prodHTML(y,m){
+    const D=waCache[ymKey(y,m)]; if(!D||D.err||!D.rows) return '';
+    const P=prodGet(y,m);
+    const cab=`<section class="est-sec"><p class="est-eyebrow">Productos · Origen WhatsApp</p><h3>Productos del mes</h3>`;
+    if(!P) return cab+`<p class="est-small">⏳ Cargando los productos de Yiqi…</p></section>`;
+    if(P.err) return cab+`<p class="est-small">⚠ ${esc(P.err)}</p></section>`;
+    const M=prodModel(y,m); if(!M||!M.prods) return cab+`<p class="est-small">No hay productos facturados en ${MONTHS[m]}.</p></section>`;
+    const L_=' style="text-align:left"';
+    const tU=`<div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Más unidades vendidas</th><th>Unidades</th><th>Facturado</th></tr></thead><tbody>${M.topU.map((g,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(prodNombre(g))}</b><br><small>SKU ${esc(g.sku)}</small></td><td>${fmtN(g.u)}</td><td>${fmt$(g.s)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr style="font-weight:800"><td></td><td${L_}>Total del top 10</td><td>${fmtN(M.topU.reduce((a,g)=>a+g.u,0))}</td><td>${fmt$(M.topU.reduce((a,g)=>a+g.s,0))}</td></tr></tfoot></table></div>`;
+    const tS=`<div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Más participación en la facturación</th><th>Facturado</th><th>% del total</th></tr></thead><tbody>${M.topS.map((g,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(prodNombre(g))}</b><br><small>SKU ${esc(g.sku)} · ${fmtN(g.u)} u.</small></td><td>${fmt$(g.s)}</td><td>${fmtP(M.totS?g.s/M.totS:0)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr style="font-weight:800"><td></td><td${L_}>Total del top 10</td><td>${fmt$(M.topS.reduce((a,g)=>a+g.s,0))}</td><td>${fmtP(M.totS?M.topS.reduce((a,g)=>a+g.s,0)/M.totS:0)}</td></tr></tfoot></table></div>`;
+    return cab+`<div class="est-tiles est-t3"><div class="est-tile"><span class="l">Unidades vendidas</span><span class="b">${fmtN(M.totU)}</span><span class="s">en pedidos facturados</span></div><div class="est-tile"><span class="l">Productos distintos</span><span class="b">${fmtN(M.prods)}</span><span class="s">se vendieron en ${MONTHS[m]}</span></div><div class="est-tile"><span class="l">Facturado en productos</span><span class="b">${fmt$(M.totS)}</span><span class="s">suma de los renglones</span></div></div>
+      <div class="est-two" style="margin-top:12px">${tU}${tS}</div>
+      <p class="est-small">Pedidos de WhatsApp de Juan y Federico facturados en el mes (Entregado y Staging Out). Cada renglón suma cantidad × precio final, con la bonificación del renglón; el descuento global del pedido y el envío no se incluyen, por eso el total puede diferir un poco de lo facturado. Los productos sin SKU (888) se agrupan por su texto adicional.</p></section>`;
+  }
+  function prodSlides(y,m,frame,card){
+    const M=prodModel(y,m); if(!M||M.err||!M.prods) return [];
+    const L_=' style="text-align:left"', tot=`background:#e8eef8;font-weight:800`;
+    const cgU='<colgroup><col style="width:6%"><col style="width:14%"><col style="width:50%"><col style="width:12%"><col style="width:18%"></colgroup>';
+    const cgS='<colgroup><col style="width:6%"><col style="width:14%"><col style="width:44%"><col style="width:10%"><col style="width:16%"><col style="width:10%"></colgroup>';
+    const nom=g=>{const n=prodNombre(g);return esc(n.length>58?n.slice(0,56)+'…':n);};
+    const sU=M.topU.reduce((a,g)=>a+g.s,0), uU=M.topU.reduce((a,g)=>a+g.u,0), sS=M.topS.reduce((a,g)=>a+g.s,0), uS=M.topS.reduce((a,g)=>a+g.u,0);
+    return [
+      frame('Productos · Origen WhatsApp','Los productos con más unidades vendidas',`<table class="ep-tb ep-anx">${cgU}<thead><tr><th>#</th><th${L_}>SKU</th><th${L_}>Producto</th><th>Unidades</th><th>Facturado</th></tr></thead><tbody>${M.topU.map((g,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(g.sku)}</td><td${L_}>${nom(g)}</td><td>${fmtN(g.u)}</td><td>${fmt$(g.s)}</td></tr>`).join('')}</tbody><tfoot><tr style="${tot}"><td></td><td></td><td${L_}>Total del top 10 · de ${fmtN(M.totU)} unidades vendidas en el mes</td><td>${fmtN(uU)}</td><td>${fmt$(sU)}</td></tr></tfoot></table>`),
+      frame('Productos · Origen WhatsApp','Los productos con más participación en la facturación',`<table class="ep-tb ep-anx">${cgS}<thead><tr><th>#</th><th${L_}>SKU</th><th${L_}>Producto</th><th>Unidades</th><th>Facturado</th><th>% del total</th></tr></thead><tbody>${M.topS.map((g,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(g.sku)}</td><td${L_}>${nom(g)}</td><td>${fmtN(g.u)}</td><td>${fmt$(g.s)}</td><td>${fmtP(M.totS?g.s/M.totS:0)}</td></tr>`).join('')}</tbody><tfoot><tr style="${tot}"><td></td><td></td><td${L_}>Total del top 10 · de ${fmt$(M.totS)} en productos</td><td>${fmtN(uS)}</td><td>${fmt$(sS)}</td><td>${fmtP(M.totS?sS/M.totS:0)}</td></tr></tfoot></table><p class="ep-note">% del total = lo que facturó ese producto sobre todo lo facturado en productos en el mes (sin envíos ni descuento global del pedido).</p>`)
+    ];
+  }
+  // Revendedores: clientes con "REVENDEDOR" o "REVENTA" en el nombre (así están cargados en Yiqi)
+  const esRevendedor=n=>/revendedor|reventa/i.test(String(n||''));
+  function revModel(y,m){
+    const D=waCache[ymKey(y,m)]; if(!D||D.err||!D.rows) return null;
+    const fact=r=>WA_FACT.test(String(r.DESC_ESTADO||'').trim()), tom=r=>WA_ESTADOS.test(String(r.DESC_ESTADO||'').trim());
+    const monto=r=>Number(r.PEDI_TOTAL_MD!=null?r.PEDI_TOTAL_MD:r.PEDI_TOTAL)||0;
+    const mesDe=r=>{const f=new Date(r.PEDI_FECHA);return ymKey(f.getFullYear(),f.getMonth());};
+    const vendDe=id=>{const v=WA_VEND.find(x=>x.id===Number(id));return v?v.c:'';};
+    const kM=ymKey(y,m);
+    const k12=[]; for(let i=11;i>=0;i--){const d=new Date(y,m-i,1);k12.push({k:ymKey(d.getFullYear(),d.getMonth()),l:MONTHS[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)});}
+    const serie=k12.map(x=>{const R=D.rows.filter(r=>mesDe(r)===x.k);const Rv=R.filter(r=>esRevendedor(r.CLIE_NOMBRE));
+      return {...x,ped:Rv.filter(tom).length,s:Rv.filter(fact).reduce((a,r)=>a+monto(r),0),sTot:R.filter(fact).reduce((a,r)=>a+monto(r),0),cli:new Set(Rv.filter(r=>tom(r)||fact(r)).map(r=>String(r.CLIE_ID_CLIE))).size};});
+    const mes=serie[serie.length-1];
+    const C={}; D.rows.filter(r=>mesDe(r)===kM&&esRevendedor(r.CLIE_NOMBRE)&&(tom(r)||fact(r))).forEach(r=>{const c=(C[r.CLIE_ID_CLIE]=C[r.CLIE_ID_CLIE]||{cliente:String(r.CLIE_NOMBRE||'').trim(),ped:0,s:0,v:{}});if(tom(r))c.ped++;if(fact(r))c.s+=monto(r);c.v[r.VEHA_ID_VEHA]=(c.v[r.VEHA_ID_VEHA]||0)+1;});
+    const lista=Object.values(C).map(c=>({...c,vend:vendDe(Object.entries(c.v).sort((a,b)=>b[1]-a[1])[0][0])})).sort((a,b)=>b.s-a.s||b.ped-a.ped);
+    const ant=serie.slice(0,-1).filter(x=>x.ped||x.s), prom=ant.length?ant.reduce((a,x)=>a+x.s,0)/ant.length:null;
+    // Revendedores que compraron en los 3 meses anteriores y en este mes no
+    const k3=serie.slice(-4,-1).map(x=>x.k), visto={};
+    D.rows.filter(r=>k3.includes(mesDe(r))&&esRevendedor(r.CLIE_NOMBRE)&&tom(r)).forEach(r=>{const v=(visto[r.CLIE_ID_CLIE]=visto[r.CLIE_ID_CLIE]||{cliente:String(r.CLIE_NOMBRE||'').trim(),ult:r.PEDI_FECHA,vend:vendDe(r.VEHA_ID_VEHA)}); if(r.PEDI_FECHA>v.ult){v.ult=r.PEDI_FECHA;v.vend=vendDe(r.VEHA_ID_VEHA);}});
+    const ausentes=Object.entries(visto).filter(([id])=>!C[id]).map(([,v])=>v).sort((a,b)=>String(b.ult).localeCompare(String(a.ult)));
+    return {serie,mes,lista,prom,ausentes,pct:mes.sTot?mes.s/mes.sTot:null,nf:D.rows.filter(r=>mesDe(r)===kM&&esRevendedor(r.CLIE_NOMBRE)&&fact(r)).length};
+  }
+  function revHTML(y,m){
+    const R=revModel(y,m); if(!R||!(R.mes.ped||R.mes.s||R.serie.some(x=>x.ped))) return '';
+    const L_=' style="text-align:left"', tile=(l,b,s)=>`<div class="est-tile"><span class="l">${l}</span><span class="b">${b}</span><span class="s">${s||''}</span></div>`;
+    const mx=Math.max(1,...R.serie.map(x=>x.s));
+    const bars=`<div style="display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:10px">${R.serie.map(x=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="${esc(x.l)}: ${fmt$(x.s)} · ${fmtN(x.ped)} pedidos"><div style="width:100%;background:#7c3aed;border-radius:4px 4px 0 0;height:${Math.max(2,x.s/mx*100)}%"></div><small style="font-size:10px;margin-top:3px">${esc(x.l)}</small></div>`).join('')}</div>`;
+    return `<section class="est-sec"><p class="est-eyebrow">Revendedores · Origen WhatsApp</p><h3>Revendedores de ${MONTHS[m]}</h3>
+      <div class="est-tiles">${tile('Facturado',fmt$(R.mes.s),R.pct!=null?`${fmtP(R.pct)} de lo facturado por WhatsApp`:'')}${tile('Pedidos',fmtN(R.mes.ped),`${fmtN(R.nf)} facturados`)}${tile('Revendedores que compraron',fmtN(R.mes.cli),'')}${tile('Promedio mensual',fmt$(R.prom),'facturado, 11 meses anteriores')}</div>
+      ${bars}
+      ${R.lista.length?`<div class="est-dt" style="margin-top:12px"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Revendedor</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${R.lista.map((c,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(c.cliente)}</b></td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:800"><td></td><td${L_}>Total</td><td></td><td>${fmtN(R.lista.reduce((a,c)=>a+c.ped,0))}</td><td>${fmt$(R.lista.reduce((a,c)=>a+c.s,0))}</td></tr></tfoot></table></div>`:''}
+      ${R.ausentes.length?`<p class="est-small"><b>Compraron en los 3 meses anteriores y en ${MONTHS[m]} no (${fmtN(R.ausentes.length)}):</b> ${R.ausentes.map(a=>esc(a.cliente)).join(' · ')}</p>`:''}
+      <p class="est-small">Revendedores = clientes con "REVENDEDOR" o "REVENTA" en el nombre en Yiqi. Pedidos de WhatsApp de Juan y Federico; pedidos = tomados, facturado = Entregado y Staging Out.</p></section>`;
+  }
+  function revSlides(y,m,frame,card){
+    const R=revModel(y,m); if(!R||!(R.mes.ped||R.mes.s||R.serie.some(x=>x.ped))) return [];
+    const L_=' style="text-align:left"', mx=Math.max(1,...R.serie.map(x=>x.s));
+    const bars=`<div style="display:flex;align-items:flex-end;gap:10px;height:230px;margin-top:14px">${R.serie.map((x,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:12px;color:${PDFC.muted};margin-bottom:3px">${x.s?'$ '+(x.s/1e6).toLocaleString('es-AR',{maximumFractionDigits:1})+' M':''}</span><div style="width:100%;background:${i===R.serie.length-1?PDFC.red:'#7c3aed'};border-radius:5px 5px 0 0;height:${Math.max(1,x.s/mx*82)}%"></div><span style="font-size:13px;margin-top:4px;color:${PDFC.ink}">${esc(x.l)}</span></div>`).join('')}</div>`;
+    const out=[frame('Revendedores · Origen WhatsApp',`Revendedores de ${MONTHS[m]}`,`<div class="ep-grid4">${card('Facturado',fmt$(R.mes.s),R.pct!=null?`${fmtP(R.pct)} de lo facturado por WhatsApp`:'','money')}${card('Pedidos',fmtN(R.mes.ped),`${fmtN(R.nf)} facturados`)}${card('Revendedores que compraron',fmtN(R.mes.cli),'')}${card('Promedio mensual',fmt$(R.prom),'facturado, 11 meses anteriores','money')}</div>${bars}<p class="ep-note">Facturado por mes de los revendedores, últimos 12 meses (en rojo, ${MONTHS[m]}). Revendedores = clientes con "REVENDEDOR" o "REVENTA" en el nombre en Yiqi.</p>`)];
+    if(R.lista.length){ const top=R.lista.slice(0,11);
+      out.push(frame('Revendedores · Origen WhatsApp','Los revendedores del mes',`<table class="ep-tb ep-anx"><colgroup><col style="width:6%"><col style="width:52%"><col style="width:14%"><col style="width:10%"><col style="width:18%"></colgroup><thead><tr><th>#</th><th${L_}>Revendedor</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${top.map((c,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(c.cliente)}</td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody><tfoot><tr style="background:#e8eef8;font-weight:800"><td></td><td${L_}>Total${R.lista.length>top.length?` de los ${fmtN(R.lista.length)} revendedores`:''}</td><td></td><td>${fmtN(R.lista.reduce((a,c)=>a+c.ped,0))}</td><td>${fmt$(R.lista.reduce((a,c)=>a+c.s,0))}</td></tr></tfoot></table>${R.ausentes.length?`<p class="ep-note">Compraron en los 3 meses anteriores y en ${MONTHS[m]} no (${fmtN(R.ausentes.length)}): ${R.ausentes.slice(0,8).map(a=>esc(a.cliente)).join(' · ')}${R.ausentes.length>8?' y otros':''}.</p>`:''}`)); }
+    return out;
+  }
   function cliHTML(y,m){
     const K=cliModel(y,m); if(!K||!K.clientes) return '';
     const mesTit=MONTHS[m];
@@ -66857,8 +66995,8 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
           <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:10px;background:var(--surface2)"><span style="width:${N.pct*100}%;background:#16a34a" title="Nuevos ${fmtP(N.pct)}"></span><span style="width:${Rr.pct*100}%;background:#2563eb" title="Ya compraban ${fmtP(Rr.pct)}"></span></div>
           <p class="est-small" style="margin:4px 0 0">Reparto de lo facturado en el mes entre los dos grupos.</p></div>`; })()}
       <div class="est-two" style="margin-top:12px">
-        <div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Los que más gastaron</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${K.topS.map((c,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(c.cliente)}</b></td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody></table></div>
-        <div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Los que más pedidos hicieron</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${K.topP.map((c,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(c.cliente)}</b></td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Los que más gastaron</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${K.topS.map((c,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(c.cliente)}</b></td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody>${K.topS.length?`<tfoot><tr style="font-weight:800"><td></td><td${L_}>Total</td><td></td><td>${fmtN(K.topS.reduce((a,c)=>a+(Number(c.ped)||0),0))}</td><td>${fmt$(K.topS.reduce((a,c)=>a+(Number(c.s)||0),0))}</td></tr></tfoot>`:''}</table></div>
+        <div class="est-dt"><table class="est-cmp"><thead><tr><th>#</th><th${L_}>Los que más pedidos hicieron</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${K.topP.map((c,i)=>`<tr><td>${i+1}</td><td${L_}><b>${esc(c.cliente)}</b></td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody>${K.topP.length?`<tfoot><tr style="font-weight:800"><td></td><td${L_}>Total</td><td></td><td>${fmtN(K.topP.reduce((a,c)=>a+(Number(c.ped)||0),0))}</td><td>${fmt$(K.topP.reduce((a,c)=>a+(Number(c.s)||0),0))}</td></tr></tfoot>`:''}</table></div>
       </div>${segT}${acc}
       <p class="est-small">Clientes de los pedidos de WhatsApp de Juan y Federico en Yiqi (sin "Consumidor final"). Pedidos = tomados (A reservar, Entregado, Quiebre 2, Staging Out); facturado = Entregado y Staging Out.</p></section>`;
   }
@@ -66866,7 +67004,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const K=cliModel(y,m); if(!K||!K.clientes) return [];
     const mesTit=MONTHS[m], L_=' style="text-align:left"';
     const cg='<colgroup><col style="width:7%"><col style="width:47%"><col style="width:14%"><col style="width:12%"><col style="width:20%"></colgroup>';
-    const tb=(ttl,arr)=>`<table class="ep-tb ep-anx">${cg}<thead><tr><th>#</th><th${L_}>${ttl}</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${arr.map((c,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(c.cliente)}</td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody></table>`;
+    const tb=(ttl,arr)=>`<table class="ep-tb ep-anx">${cg}<thead><tr><th>#</th><th${L_}>${ttl}</th><th${L_}>Vendedor</th><th>Pedidos</th><th>Facturado</th></tr></thead><tbody>${arr.map((c,i)=>`<tr><td>${i+1}</td><td${L_}>${esc(c.cliente)}</td><td${L_}>${esc(c.vend)}</td><td>${fmtN(c.ped)}</td><td>${fmt$(c.s)}</td></tr>`).join('')}</tbody>${arr.length?`<tfoot><tr style="font-weight:800;background:#e8eef8"><td></td><td${L_}>Total de estos ${fmtN(arr.length)} clientes</td><td></td><td>${fmtN(arr.reduce((a,c)=>a+(Number(c.ped)||0),0))}</td><td>${fmt$(arr.reduce((a,c)=>a+(Number(c.s)||0),0))}</td></tr></tfoot>`:''}</table>`;
     const out=[];
     out.push(frame('Clientes · Origen WhatsApp',`Clientes de ${mesTit}`,`<div class="ep-grid4">${card('Clientes que compraron',fmtN(K.clientes),`${fmtN(K.nuevos)} nuevos · ${fmtN(K.recurrentes)} ya compraban`)}${card('Compra promedio',fmt$(K.prom),'por cliente en el mes','red money')}${card('Pedidos por cliente',fmtN(K.pedXc),'promedio en el mes')}${card('Peso del top 10',fmtP(K.conc),'de lo facturado en el mes')}</div>
       ${K.act12?(()=>{const G=CLI_SEGS.map(x=>({...x,...K.segDet[x.k]}));
@@ -66986,6 +67124,8 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     h+=waSecHTML(y,m);
     h+=otrosHTML(y,m);
     h+=cliHTML(y,m);
+    h+=prodHTML(y,m);
+    h+=revHTML(y,m);
     // 2. Embudo
     const fmax=Math.max(C.sum,Q.sum,P.sum,1);
     const fb=(lbl,v,cls)=>`<div class="est-fun"><span class="est-fun-l">${lbl}</span><span class="est-fun-t"><i class="${cls}" style="width:${Math.max(1.5,v/fmax*100)}%"></i><b>${fmtN(v)}</b></span></div>`;
@@ -67041,7 +67181,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const goodBoth=res.filter(x=>x.a&&x.b&&x.a.cls==='good'&&x.b.cls==='good').map(x=>x.l), badBoth=res.filter(x=>x.a&&x.b&&x.a.cls==='bad'&&x.b.cls==='bad').map(x=>x.l);
     const goodA=res.filter(x=>x.a&&x.a.cls==='good').map(x=>x.l), badA=res.filter(x=>x.a&&x.a.cls==='bad').map(x=>x.l);
     h+=`<section class="est-sec"><p class="est-eyebrow">Contra otros períodos</p><h3>Comparación del mes</h3><div class="est-two">
-      <div class="est-dt"><table class="est-cmp"><thead><tr><th>Indicador</th><th>${MONTHS[m]} ${y}</th><th>vs ${MONTHS[pm.m]} ${pm.y}</th><th>vs ${MONTHS[m]} ${y-1}</th></tr></thead><tbody>${ind.map(([k,l])=>`<tr><td>${l}</td><td><b>${fmtN(st[k].sum)}</b><br><small>${st[k].avg!=null?fmtN(st[k].avg)+' por día':''}</small></td>${cell(st[k].avg,ps[k].avg,ps[k])}${cell(st[k].avg,py[k].avg,py[k])}</tr>`).join('')}</tbody></table></div>
+      <div class="est-dt"><table class="est-cmp"><thead><tr><th>Indicador</th><th>vs ${MONTHS[m]} ${y-1}</th><th>vs ${MONTHS[pm.m]} ${pm.y}</th><th>${MONTHS[m]} ${y}</th></tr></thead><tbody>${ind.map(([k,l])=>`<tr><td>${l}</td>${cell(st[k].avg,py[k].avg,py[k])}${cell(st[k].avg,ps[k].avg,ps[k])}<td><b>${fmtN(st[k].sum)}</b><br><small>${st[k].avg!=null?fmtN(st[k].avg)+' por día':''}</small></td></tr>`).join('')}</tbody></table></div>
       <div class="est-card est-notes">${goodBoth.length?`<p><b class="est-blue">${goodBoth.join(', ')}</b><br>Mejor que en los dos períodos.</p>`:(goodA.length?`<p><b class="est-blue">${goodA.join(', ')}</b><br>Mejor que el mes pasado.</p>`:'')}${badBoth.length?`<p><b class="est-red">${badBoth.join(', ')}</b><br>Peor que en los dos períodos.</p>`:(badA.length?`<p><b class="est-red">${badA.join(', ')}</b><br>Peor que el mes pasado.</p>`:'')}${!goodA.length&&!badA.length?'<p class="est-small">Todavía no hay datos para comparar.</p>':''}</div></div>
       <p class="est-small">▲ Mejoró (suba de 2 % o más) · ↗ Leve suba / ↘ Leve baja (menos de 2 %) · = Sin cambios (0 %) · ▼ Empeoró (baja de 2 % o más). Se compara el promedio por día hábil, así un mes en curso o con feriados no queda en desventaja. Debajo de cada flecha está el valor del otro período: total del mes y promedio por día hábil.</p></section>`;
     // 9. Récords
@@ -67109,6 +67249,8 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     { const ws=waSlide(y,m,frame,card); if(ws) slides.push(...ws); }
     { const os=otrosSlide(y,m,frame,card); if(os) slides.push(os); }
     slides.push(...cliSlides(y,m,frame,card));
+    slides.push(...prodSlides(y,m,frame,card));
+    slides.push(...revSlides(y,m,frame,card));
     // embudo
     const fm=Math.max(C.sum,Q.sum,P.sum,1), fb=(l,v,c,tc)=>`<div class="ep-fun"><span>${l}</span><div><i style="width:${Math.max(2,v/fm*82)}%;background:${c}"></i><b style="color:${tc||PDFC.navy}">${fmtN(v)}</b></div></div>`;
     slides.push(frame('Embudo del mes','Del chat al pedido',`<div class="ep-funnel">${fb('Chats totales',C.sum,PDFC.navy)}${fb('Consultas',Q.sum,PDFC.blue,PDFC.blue)}${fb('Pedidos',P.sum,PDFC.red,PDFC.red)}</div><div class="ep-grid3">${card('',fmtP(chQ),'de los chats son consultas','blue')}${card('',fmtP(conv),'de las consultas terminan en pedido','red')}${card('',fmtP(chP),'de los chats terminan en pedido','red')}</div>`));
@@ -67144,7 +67286,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const ind=[['pedidos','Pedidos'],['chats','Chats'],['consultas','Consultas'],['envios','Envíos'],['retiros','Retiros']];
     const vAbsP=x=>x&&x.sum!=null&&x.avg!=null?`${fmtN(x.sum)} · ${fmtN(x.avg)}/día`:'';
     const cc=(a,b,o)=>{const r=rateLabel(a,b);if(!r)return `<td class="na">Sin datos</td>`;return `<td class="${r.cls}">${r.txt}${r.zero?'':` ${r.r>0?'+':''}${fmtP(r.r)}`}${vAbsP(o)?`<br><span style="font-size:13px;font-weight:500;color:${PDFC.muted}">${vAbsP(o)}</span>`:''}</td>`};
-    slides.push(frame('Contra otros períodos','Comparación del mes',`<table class="ep-tb ep-cmp"><thead><tr><th>Indicador</th><th>${MONTHS[m]} ${y}</th><th>vs ${MONTHS[pm.m]} ${pm.y}</th><th>vs ${MONTHS[m]} ${y-1}</th></tr></thead><tbody>${ind.map(([k,l])=>`<tr><td>${l}</td><td><b>${fmtN(st[k].sum)}</b>${st[k].avg!=null?`<br><span style="font-size:13px;font-weight:500;color:${PDFC.muted}">${fmtN(st[k].avg)}/día</span>`:''}</td>${cc(st[k].avg,ps[k].avg,ps[k])}${cc(st[k].avg,py[k].avg,py[k])}</tr>`).join('')}</tbody></table><p class="ep-note">▲ Mejoró (suba de 2 % o más) · ↗ Leve suba / ↘ Leve baja (menos de 2 %) · = Sin cambios (0 %) · ▼ Empeoró (baja de 2 % o más). Se compara el promedio por día hábil; debajo de cada flecha, el total y el promedio por día del otro período.</p>`));
+    slides.push(frame('Contra otros períodos','Comparación del mes',`<table class="ep-tb ep-cmp"><thead><tr><th>Indicador</th><th>vs ${MONTHS[m]} ${y-1}</th><th>vs ${MONTHS[pm.m]} ${pm.y}</th><th>${MONTHS[m]} ${y}</th></tr></thead><tbody>${ind.map(([k,l])=>`<tr><td>${l}</td>${cc(st[k].avg,py[k].avg,py[k])}${cc(st[k].avg,ps[k].avg,ps[k])}<td><b>${fmtN(st[k].sum)}</b>${st[k].avg!=null?`<br><span style="font-size:13px;font-weight:500;color:${PDFC.muted}">${fmtN(st[k].avg)}/día</span>`:''}</td></tr>`).join('')}</tbody></table><p class="ep-note">▲ Mejoró (suba de 2 % o más) · ↗ Leve suba / ↘ Leve baja (menos de 2 %) · = Sin cambios (0 %) · ▼ Empeoró (baja de 2 % o más). Se compara el promedio por día hábil; debajo de cada flecha, el total y el promedio por día del otro período.</p>`));
     // récords
     const rc=(l,s)=>`<div class="ep-card"><span class="l">${l}</span><span class="b">${s.max!=null?fmtN(s.max):'—'}</span><span class="s">${esc(s.max!=null?s.maxDays.map(d=>dayLabel(y,m,d)).join(', '):'')}</span></div>`;
     const mins=[['pedidos',P],['chats',C],['consultas',Q]].filter(([,s])=>s.min!=null).map(([l,s])=>`${fmtN(s.min)} ${l}`);
@@ -67152,7 +67294,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     // (Hoja "Próximos pasos": quitada del PDF a pedido)
     slides.push(...waAnexosSlides(y,m,frame));
     // Orden de presentación: resumen → ventas → clientes → atención por WhatsApp → diagnóstico y próximos pasos → anexos
-    const RANK=[['Resumen para presentar',1],['Ventas en Yiqi',2],['WhatsApp · cargados',2.5],['Clientes · Origen',3],['Tienda online',3.5],['Resumen del mes',4],['Embudo del mes',5],['Contra otros períodos',6],['Por día de la semana',8],['Por día',7],['Entrega de pedidos',9],['Repartos',10],['Mercadería faltante',11],['Récords del mes',12],['Diagnóstico del mes',13],['Para el mes que viene',14],['Anexo',15]];
+    const RANK=[['Resumen para presentar',1],['Ventas en Yiqi',2],['WhatsApp · cargados',2.5],['Clientes · Origen',3],['Productos · Origen',3.2],['Revendedores · Origen',3.3],['Tienda online',3.5],['Resumen del mes',4],['Embudo del mes',5],['Contra otros períodos',6],['Por día de la semana',8],['Por día',7],['Entrega de pedidos',9],['Repartos',10],['Mercadería faltante',11],['Récords del mes',12],['Diagnóstico del mes',13],['Para el mes que viene',14],['Anexo',15]];
     const rk=h=>{ if(/ep-slide cover/.test(h)) return 0; const m=h.match(/<p class="ep-eye">([^<]*)<\/p>/); const e=m?m[1]:''; const r=RANK.find(([k])=>e.startsWith(k)); return r?r[1]:9.5; };
     let orden=slides.map((h,i)=>({h,i,r:rk(h)})).sort((a,b)=>a.r-b.r||a.i-b.i);
     if(!pdfCompleto) orden=orden.filter(x=>x.r!==12); // "Días récord" solo en el PDF completo
@@ -67174,8 +67316,10 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     'WhatsApp · cargados a otros vendedores':'Pedidos que llegaron por WhatsApp pero quedaron cargados en Yiqi a nombre de otro vendedor. Se muestran aparte para no mezclarlos con las ventas de Juan y Federico.',
     'Tienda online · Origen Web':'Los pedidos que entraron por la tienda online (origen Web en Yiqi): cuántos fueron, cuánto se facturó y el ticket promedio.',
     'Clientes · Origen WhatsApp':'Quiénes compraron por WhatsApp en el mes: cuántos clientes distintos, cuánto gastó en promedio cada uno, cuántos pedidos hizo cada uno y qué parte de las ventas se llevan los que más compraron.',
-    'Resumen del mes':'Los números de la atención por WhatsApp que se anotan en la Planilla: los chats que entraron, las consultas, los pedidos anotados y la conversión (qué porcentaje de las consultas terminó en pedido). Los promedios son por día hábil, de lunes a sábado y sin feriados.',
-    'Embudo del mes':'El camino del cliente: de todos los chats, cuántos fueron consultas y cuántas de esas consultas terminaron en pedido. Sirve para ver en qué paso se pierden más ventas.',
+    'Resumen del mes':'Los números de la atención por WhatsApp que se anotan en la Planilla: los chats que entraron, las consultas, los pedidos anotados y la conversión (qué porcentaje de las consultas terminó en pedido). Chats: se suman todos los chats del día. Consultas: solo los chats relacionados con precios o productos. Los promedios son por día hábil, de lunes a sábado y sin feriados.',
+    'Productos · Origen WhatsApp':'Qué se vendió por WhatsApp en el mes: los productos que más unidades vendieron y los que más plata dejaron, con su parte del total facturado en productos.',
+    'Revendedores · Origen WhatsApp':'Las compras de los revendedores por WhatsApp, aparte del resto de los clientes: cuánto facturaron, cuántos pedidos hicieron, qué parte de las ventas representan y quiénes compraron en el mes.',
+    'Embudo del mes':'El camino del cliente: de todos los chats, cuántos fueron consultas y cuántas de esas consultas terminaron en pedido. Chats: todos los chats del día. Consultas: solo los chats sobre precios o productos. Sirve para ver en qué paso se pierden más ventas.',
     'Por día':'Cómo se movió cada día del mes, para ver los picos y los días flojos. Los sábados (y los feriados, si hubo) aparecen marcados.',
     'Por día de la semana':'El promedio de chats, consultas y pedidos de cada día de la semana, para saber qué días se vende más y cuáles menos.',
     'Entrega de pedidos':'Cuántos pedidos se mandaron por envío y cuántos los retiró el cliente, y qué porcentaje es cada uno.',
@@ -67347,7 +67491,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     if(!anual&&!Object.keys(days).some(k=>k.startsWith(dkey(y,m,1).slice(0,7)))){ toast('⚠ No hay datos cargados en '+MONTHS[m]+' para armar el informe','warn'); return; }
     toast('⏳ Generando PDF…','ok');
     try{
-      if(!anual){ try{ await waEnsure(y,m); }catch(e){} }
+      if(!anual){ try{ await waEnsure(y,m); }catch(e){} try{ await prodEnsure(y,m); }catch(e){} }
       if(typeof html2canvas==='undefined') await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
       const JsPDF=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF; if(!JsPDF) throw new Error('jsPDF no está disponible');
       const wrap=document.createElement('div'); wrap.className='ep-wrap';
