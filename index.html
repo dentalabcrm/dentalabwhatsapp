@@ -65845,7 +65845,8 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       {id:'como_llego',label:'Cómo llegó el pedido',options:[{id:'decidido',label:'Ya sabía qué quería'},{id:'orientar',label:'Hubo que orientar / pasar precios'}]}]},
     {key:'chats',label:'Chats totales',groups:[]},
     {key:'consultas',label:'Consultas',groups:[
-      {id:'tipo',label:'Tipo de consulta',options:[{id:'general',label:'Consulta general'},{id:'sillones',label:'Sillones odontológicos'}]}]},
+      {id:'tipo',label:'Tipo de consulta',options:[{id:'general',label:'Consulta general'},{id:'sillones',label:'Sillones odontológicos'}]},
+      {id:'producto',label:'Consultas por producto',options:[{id:'escaner',label:'Escáner'},{id:'sillones',label:'Sillones'},{id:'fresadora',label:'Fresadora'}]}]},
     {key:'envios',label:'Envíos',groups:[]},
     {key:'retiros',label:'Retiros',groups:[]}
   ],mig:{comollego:true}};
@@ -65861,6 +65862,9 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
   function normConfig(c){
     const out={metrics:arr(c&&c.metrics).map(m=>({key:m.key,label:m.label||m.key,auto:!!m.auto,groups:arr(m.groups).map(g=>({id:g.id,label:g.label||'Reparto',options:arr(g.options).map(o=>({id:o.id,label:o.label||'Tipo'}))}))}))};
     for(const dm of DEFAULT_CONFIG.metrics) if(!out.metrics.find(m=>m.key===dm.key)) out.metrics.push(clone(dm));
+    // Consultas por producto (Escáner / Sillones / Fresadora): se agrega solo si la configuración guardada no lo tiene
+    { const co=out.metrics.find(m=>m.key==='consultas'), dg=DEFAULT_CONFIG.metrics.find(m=>m.key==='consultas').groups.find(g=>g.id==='producto');
+      if(co&&!co.groups.some(g=>g.id==='producto')) co.groups.push(clone(dg)); }
     out.mig=(c&&c.mig&&typeof c.mig==='object')?{...c.mig}:{};
     return out;
   }
@@ -66992,6 +66996,18 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const pct=[sT?`${fmtP(s10/sT)} de lo facturado`:'', pT?`${fmtP(p10/pT)} de los pedidos`:''].filter(Boolean).join(' · ');
     return `<tr style="${estilo}"><td></td><td${L_}>Total del mes (todos los clientes)${pct?`<br><span style="font-weight:600;font-size:.85em">Estos ${fmtN(arr.length)} son el ${pct}</span>`:''}</td><td></td><td>${fmtN(pT)}</td><td>${fmt$(sT)}</td></tr>`;
   }
+  // ── Consultas por producto (Escáner / Sillones / Fresadora): del reparto "Consultas por producto" de la planilla ──
+  function consProdModel(y,m){
+    const st=monthStats(y,m), co=st.consultas; if(!co) return null;
+    const G=co.groups.find(x=>x.g.id==='producto'); if(!G||!G.det) return null;
+    const pm=m===0?{y:y-1,m:11}:{y,m:m-1}, sp=monthStats(pm.y,pm.m).consultas, Gp=sp&&sp.groups.find(x=>x.g.id==='producto');
+    const opts=G.opts.map(o=>{ const op=Gp&&Gp.det?Gp.opts.find(x=>x.o.id===o.o.id):null;
+      return {id:o.o.id,label:o.o.label,sum:o.sum,avg:o.avg,max:o.max,pct:o.pct,prev:op?op.sum:null,prevAvg:op?op.avg:null}; });
+    const tot=opts.reduce((a,o)=>a+o.sum,0);
+    return {opts,tot,det:G.det,denom:G.denom,pctTot:G.denom?tot/G.denom:null,pm};
+  }
+  const _cpVar=(a,b)=>{ if(a==null||b==null||!b) return ''; const d=a/b-1, abs=Math.abs(d)*100;
+    return abs<2?(abs===0?'= Sin cambios':(d>0?'↗ Leve suba':'↘ Leve baja')+` ${d>0?'+':''}${fmtN(Math.round(d*1000)/10)}%`):(d>0?`▲ +${fmtN(Math.round(d*1000)/10)}%`:`▼ ${fmtN(Math.round(d*1000)/10)}%`); };
   function cliHTML(y,m){
     const K=cliModel(y,m); if(!K||!K.clientes) return '';
     const mesTit=MONTHS[m];
@@ -67192,6 +67208,11 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       <div class="est-leg"><span><i class="ln c-ch"></i>Chats</span><span><i class="ln c-co"></i>Consultas</span><span><i class="sq bs"></i>Sábados</span>${fer.length?'<span><i class="sq bf"></i>Feriado</span>':''}</div>
       <div class="est-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chats y consultas por día">${bands}${grid}<path d="${path('ch')}" class="lc c-ch"/><path d="${path('co')}" class="lc c-co"/>${dots('ch','dc c-ch')}${dots('co','dc c-co')}${chMaxLbl}${xl}</svg></div>
       <p class="est-small">Día del mes · No se muestran los domingos.</p></section>`;
+    // 3b. Consultas por producto
+    { const CP=consProdModel(y,m);
+      if(CP) h+=`<section class="est-sec"><p class="est-eyebrow">Consultas por producto</p><h3>Escáner, sillones y fresadora</h3>
+        <div class="est-tiles">${CP.opts.map(o=>`<div class="est-tile"><span class="l">Consultas · ${esc(o.label)}</span><span class="b">${fmtN(o.sum)}</span><span class="s">${o.pct!=null?fmtP(o.pct)+' de las consultas':''}${o.avg!=null?' · '+fmtN(o.avg)+' por día':''}${o.prev!=null?`<br>vs ${MONTHS[CP.pm.m]}: ${fmtN(o.prev)} ${_cpVar(o.avg,o.prevAvg)}`:''}</span></div>`).join('')}<div class="est-tile"><span class="l">Las tres juntas</span><span class="b">${fmtN(CP.tot)}</span><span class="s">${CP.pctTot!=null?fmtP(CP.pctTot)+' de las consultas':''}</span></div></div>
+        <p class="est-small">Se toma de las columnas "Consultas. Escáner / Sillones / Fresadora" de la planilla (${CP.det} días con dato). El % es sobre las consultas de esos mismos días; la comparación es por promedio diario.</p></section>`; }
     // 4. Barras pedidos
     const bmax=niceMax(Math.max(1,...xs.map(r=>r.pe||0))), YB=v=>B-(v/bmax)*(B-T), bw=Math.min(28,step*.68);
     const bgrid=[0,.5,1].map(f=>{const v=bmax*f;return `<line x1="${L}" x2="${Rr}" y1="${YB(v)}" y2="${YB(v)}" class="g"/><text x="${L-8}" y="${YB(v)+4}" class="ax" text-anchor="end">${fmtN(v)}</text>`}).join('');
@@ -67216,7 +67237,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     // 6b. Mercadería faltante
     if(INFORME_CON_FALTANTES) h+=fltMonthHTML(y,m,false);
     // 7. Repartos (si hay)
-    const reps=config.metrics.flatMap(mt=>st[mt.key].groups.filter(G=>G.det).map(G=>({mt,G})));
+    const reps=config.metrics.flatMap(mt=>st[mt.key].groups.filter(G=>G.det&&!(mt.key==='consultas'&&G.g.id==='producto')).map(G=>({mt,G})));
     if(reps.length) h+=`<section class="est-sec"><p class="est-eyebrow">Repartos</p><h3>¿Cómo se dividieron?</h3><div class="est-dgrid">${reps.map(({mt,G})=>`<div class="est-card"><h4>${esc(mt.label)} · ${esc(G.g.label)} <span>detalle en ${G.det} días</span></h4>${G.opts.map((o,i)=>`<div class="est-hb"><span>${esc(o.o.label)}</span><span class="est-hb-t"><i style="width:${(o.pct||0)*100}%;background:${PAL[i%PAL.length]}"></i></span><b>${fmtN(o.sum)} · ${fmtP(o.pct)}</b></div>`).join('')}</div>`).join('')}</div></section>`;
     // 8. Comparación
     const pm=m===0?{y:y-1,m:11}:{y,m:m-1}, ps=monthStats(pm.y,pm.m), py=monthStats(y-1,m);
@@ -67299,6 +67320,11 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     slides.push(...revSlides(y,m,frame,card));
     // embudo
     const fm=Math.max(C.sum,Q.sum,P.sum,1), fb=(l,v,c,tc)=>`<div class="ep-fun"><span>${l}</span><div><i style="width:${Math.max(2,v/fm*82)}%;background:${c}"></i><b style="color:${tc||PDFC.navy}">${fmtN(v)}</b></div></div>`;
+    { const CP=consProdModel(y,m);
+      if(CP){ const mx=Math.max(1,...CP.opts.map(o=>o.sum));
+        slides.push(frame('Consultas por producto','Escáner, sillones y fresadora',`<div class="ep-grid4">${CP.opts.map(o=>card(`Consultas · ${esc(o.label)}`,fmtN(o.sum),`${o.pct!=null?fmtP(o.pct)+' de las consultas':''}${o.avg!=null?' · '+fmtN(o.avg)+'/día':''}`)).join('')}${card('Las tres juntas',fmtN(CP.tot),CP.pctTot!=null?fmtP(CP.pctTot)+' de las consultas':'')}</div>
+          <table class="ep-tb" style="margin-top:22px"><thead><tr><th>Producto</th><th>${MONTHS[m]} ${y}</th><th>% de las consultas</th><th>Promedio por día</th><th>Día con más consultas</th><th>vs ${MONTHS[CP.pm.m]} ${CP.pm.y}</th></tr></thead><tbody>${CP.opts.map(o=>`<tr><td>${esc(o.label)}</td><td><b>${fmtN(o.sum)}</b></td><td>${fmtP(o.pct)}</td><td>${fmtN(o.avg)}</td><td>${fmtN(o.max)}</td><td>${o.prev!=null?`${_cpVar(o.avg,o.prevAvg)}<br><span style="font-size:13px;color:${PDFC.muted}">${fmtN(o.prev)} · ${fmtN(o.prevAvg)}/día</span>`:'—'}</td></tr>`).join('')}</tbody></table>
+          <p class="ep-note">Consultas = solo los chats relacionados con precios o productos. Se toman de las columnas "Consultas. Escáner / Sillones / Fresadora" de la planilla (${CP.det} días con dato).</p>`)); } }
     slides.push(frame('Embudo del mes','Del chat al pedido',`<div class="ep-funnel">${fb('Chats totales',C.sum,PDFC.navy)}${fb('Consultas',Q.sum,PDFC.blue,PDFC.blue)}${fb('Pedidos',P.sum,PDFC.red,PDFC.red)}</div><div class="ep-grid3">${card('',fmtP(chQ),'de los chats son consultas','blue')}${card('',fmtP(conv),'de las consultas terminan en pedido','red')}${card('',fmtP(chP),'de los chats terminan en pedido','red')}</div>`));
     // diagnóstico
     const li=x=>`<li><b>${esc(gram(x.t))}</b><span>${esc(gram(x.d))}</span>${x.a?`<em>${esc(gram(x.a))}</em>`:''}</li>`;
@@ -67324,7 +67350,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     const II=fltIngresosMes(y,m);
     if(INFORME_CON_FALTANTES&&II.n){ slides.push(frame('Mercadería faltante',`Ingresos confirmados en ${MONTHS[m]}`,`<div class="ep-grid3">${card('Faltantes que ingresaron',fmtN(II.n),`${fmtN(II.resueltos)} resueltos · ${fmtN(II.porAvisar)} por avisar`)}${card('Espera promedio',II.avg!=null?fmtN(II.avg):'—','días desde que se anotó')}${card('Espera más larga',II.max!=null?fmtN(II.max):'—',esc((II.its[0].f.cliente||'')+' · '+((fltProds(II.its[0].f)[0]||{}).descripcion||'')),II.max>30?'red':'')}</div><table class="ep-tb ep-flt"><thead><tr><th>Cliente</th><th>Producto</th><th>Esperó</th><th>Estado</th></tr></thead><tbody>${II.its.slice(0,6).map(x=>`<tr><td>${esc(x.f.cliente||'—')}</td><td>${esc(fltProds(x.f).map(p=>p.descripcion||p.sku||'—').join(', '))}</td><td>${x.dias!=null?x.dias+' días':'—'}</td><td>${FLT_EST[x.f.estado]||esc(x.f.estado||'')}</td></tr>`).join('')}</tbody></table><p class="ep-note">Se cuentan por la fecha en que se marcó el ingreso, aunque se hayan anotado en otro mes.</p>`)); }
     // repartos
-    const reps=config.metrics.flatMap(mt=>st[mt.key].groups.filter(G=>G.det).map(G=>({mt,G})));
+    const reps=config.metrics.flatMap(mt=>st[mt.key].groups.filter(G=>G.det&&!(mt.key==='consultas'&&G.g.id==='producto')).map(G=>({mt,G})));
     for(let i=0;i<reps.length;i+=4){ const chunk=reps.slice(i,i+4);
       slides.push(frame('Repartos','¿Cómo se dividieron?',`<div class="ep-grid2 ep-reps">${chunk.map(({mt,G})=>`<div class="ep-card"><span class="l">${esc(mt.label)} · ${esc(G.g.label)}</span>${G.opts.map((o,j)=>`<div class="ep-hb"><span>${esc(o.o.label)}</span><div><i style="width:${(o.pct||0)*100}%;background:${PAL[j%PAL.length]}"></i></div><b>${fmtN(o.sum)} · ${fmtP(o.pct)}</b></div>`).join('')}<span class="s">Detalle cargado en ${G.det} días</span></div>`).join('')}</div>`)); }
     // comparación
@@ -67340,7 +67366,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     // (Hoja "Próximos pasos": quitada del PDF a pedido)
     slides.push(...waAnexosSlides(y,m,frame));
     // Orden de presentación: resumen → ventas → clientes → atención por WhatsApp → diagnóstico y próximos pasos → anexos
-    const RANK=[['Resumen para presentar',1],['Ventas en Yiqi',2],['WhatsApp · cargados',2.5],['Clientes · Origen',3],['Productos · Origen',3.2],['Revendedores · Origen',3.3],['Tienda online',3.5],['Resumen del mes',4],['Embudo del mes',5],['Contra otros períodos',6],['Por día de la semana',8],['Por día',7],['Entrega de pedidos',9],['Repartos',10],['Mercadería faltante',11],['Récords del mes',12],['Diagnóstico del mes',13],['Para el mes que viene',14],['Anexo',15]];
+    const RANK=[['Resumen para presentar',1],['Ventas en Yiqi',2],['WhatsApp · cargados',2.5],['Clientes · Origen',3],['Productos · Origen',3.2],['Revendedores · Origen',3.3],['Tienda online',3.5],['Resumen del mes',4],['Embudo del mes',5],['Consultas por producto',5.5],['Contra otros períodos',6],['Por día de la semana',8],['Por día',7],['Entrega de pedidos',9],['Repartos',10],['Mercadería faltante',11],['Récords del mes',12],['Diagnóstico del mes',13],['Para el mes que viene',14],['Anexo',15]];
     const rk=h=>{ if(/ep-slide cover/.test(h)) return 0; const m=h.match(/<p class="ep-eye">([^<]*)<\/p>/); const e=m?m[1]:''; const r=RANK.find(([k])=>e.startsWith(k)); return r?r[1]:9.5; };
     let orden=slides.map((h,i)=>({h,i,r:rk(h)})).sort((a,b)=>a.r-b.r||a.i-b.i);
     if(!pdfCompleto) orden=orden.filter(x=>x.r!==12); // "Días récord" solo en el PDF completo
@@ -67370,6 +67396,7 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     'Por día de la semana':'El promedio de chats, consultas y pedidos de cada día de la semana, para saber qué días se vende más y cuáles menos.',
     'Entrega de pedidos':'Cuántos pedidos se mandaron por envío y cuántos los retiró el cliente, y qué porcentaje es cada uno.',
     'Mercadería faltante':'Productos que pidió algún cliente y no había en stock (lo que se anota en la pestaña Mercadería Faltante). Sirve para saber qué conviene reponer y a quién avisarle cuando entra.',
+    'Consultas por producto':'Cuántas de las consultas del mes fueron por escáner, por sillones y por fresadora, qué parte de todas las consultas representan y cómo vienen contra el mes anterior.',
     'Repartos':'Cómo se dividieron los chats, consultas o pedidos según los tipos que se anotan en la Planilla, en cantidad y en porcentaje.',
     'Contra otros períodos':'Compara este mes con el mes anterior y con el mismo mes del año pasado, usando el promedio por día hábil. Las flechas muestran si mejoró o empeoró.',
     'Récords del mes':'Los días del mes con más pedidos, más chats y más consultas.',
@@ -67806,6 +67833,9 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
         if(/ESTADO/.test(H)){const o=opt(/ESTADO/); if(o)mapa[ci]={og:o.id}; return;}
         if(/CHATBOT|BOT/.test(H)){const o=opt(/CHATBOT|BOT/); if(o)mapa[ci]={og:o.id}; return;}
         if(/CHAT/.test(H)){mapa[ci]={mk:'chats'};return;}
+        if(/CONSULTA/.test(H)&&/ESCANER|SCANNER|SCANER|ESCANNER/.test(H)){mapa[ci]={cp:'escaner'};return;}
+        if(/CONSULTA/.test(H)&&/SILLON/.test(H)){mapa[ci]={cp:'sillones'};return;}
+        if(/CONSULTA/.test(H)&&/FRESADORA/.test(H)){mapa[ci]={cp:'fresadora'};return;}
         if(/CONSULTA/.test(H)){mapa[ci]={mk:'consultas'};return;}
         if(/ENVIO/.test(H)){mapa[ci]={mk:'envios'};return;}
         if(/RETIRO/.test(H)){mapa[ci]={mk:'retiros'};return;}
@@ -67823,17 +67853,17 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
         else if(typeof raw==='number'&&raw>30000){ const dt=new Date(Math.round((raw-25569)*864e5)); d=dt.getUTCDate(); }
         else { const fm=A.match(/^(\d{1,2})[\/\-.](\d{1,2})/); if(fm&&+fm[2]===m+1) d=+fm[1]; }
         if(!d||d<1||d>n)continue;
-        const k=dkey(y,m,d),dia={k,y,m,d,v:{},og:{},ped:null,status:null};
+        const k=dkey(y,m,d),dia={k,y,m,d,v:{},og:{},cp:{},ped:null,status:null};
         mapa.forEach((dst,ci)=>{
           if(!dst)return; const x=f[ci]; let val=null;
           if(typeof x==='number'&&isFinite(x)) val=x;
           else if(typeof x==='string'){ const X=impNz(x); if(/NO LABORAL/.test(X)) dia.status='nolaboral'; else if(/FERIADO/.test(X)) dia.status='feriado'; else if(/^\d+$/.test(X)) val=+X; }
           if(val==null||val<0)return; val=Math.round(val);
-          if(dst.mk) dia.v[dst.mk]=val; else if(dst.og) dia.og[dst.og]=val; else if(dst.ped) dia.ped=val;
+          if(dst.mk) dia.v[dst.mk]=val; else if(dst.og) dia.og[dst.og]=val; else if(dst.cp) dia.cp[dst.cp]=val; else if(dst.ped) dia.ped=val;
         });
         if(dia.ped!=null&&dia.v.envios==null&&dia.v.retiros==null) dia.v.pedidos=dia.ped;
         if(dia.status==='nolaboral'&&new Date(y,m,d).getDay()===0) dia.status=null; // los domingos ya son no laborales
-        if(Object.keys(dia.v).length||Object.keys(dia.og).length||dia.status){ res.push(dia); nd++; }
+        if(Object.keys(dia.v).length||Object.keys(dia.og).length||Object.keys(dia.cp).length||dia.status){ res.push(dia); nd++; }
       }
       if(!nd) avisos.push(`La hoja "${nombre}" no tiene días con datos.`);
     }
@@ -67842,13 +67872,25 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
   function impDiferencias(it,grupo){
     const ya=days[it.k],out=[]; if(!ya||!ya.v)return out;
     for(const [mk,x] of Object.entries(it.v)){ const t=num(ya.v[mk]&&ya.v[mk].t); if(t!=null&&t!==x) out.push({campo:(metric(mk)||{}).label||mk,crm:t,xls:x}); }
+    for(const [oid,x] of Object.entries(it.cp||{})){ const t=optVal(ya,'consultas','producto',oid); if(t!=null&&t!==x) out.push({campo:'Consultas '+({escaner:'Escáner',sillones:'Sillones',fresadora:'Fresadora'}[oid]||oid),crm:t,xls:x}); }
     if(grupo) for(const [oid,x] of Object.entries(it.og)){ const t=optVal(ya,'pedidos',grupo,oid); if(t!=null&&t!==x){ const g=metric('pedidos').groups.find(g=>g.id===grupo),o=g&&g.options.find(o=>o.id===oid); out.push({campo:'Pedidos '+(o?o.label:oid),crm:t,xls:x}); } }
     return out;
   }
   async function impGuardar(imp,pisar){
     const up={};
+    // Si vienen consultas por producto y la configuración guardada no tiene ese reparto, se guarda primero
+    if(imp.dias.some(it=>it.cp&&Object.keys(it.cp).length)&&typeof db!=='undefined'){
+      try{ const snap=await db.ref(EST_FB+'/config').once('value'); const guardada=snap.val();
+        const co=guardada&&arr(guardada.metrics).find(mt=>mt.key==='consultas');
+        if(guardada&&co&&!arr(co.groups).some(g=>g.id==='producto')) await db.ref(EST_FB+'/config').set(normConfig(guardada));
+      }catch(e){ console.warn('[Estadística] config consultas por producto',e); }
+    }
     for(const it of imp.dias){
       const base=clone(days[it.k]||{}); base.v=base.v||{};
+      if(it.cp&&Object.keys(it.cp).length){
+        base.v.consultas=base.v.consultas||{}; base.v.consultas.g=base.v.consultas.g||{}; const gp=base.v.consultas.g.producto=base.v.consultas.g.producto||{};
+        for(const [oid,x] of Object.entries(it.cp)) if(pisar||num(gp[oid])==null) gp[oid]=x;
+      }
       for(const [mk,x] of Object.entries(it.v)){ base.v[mk]=base.v[mk]||{}; if(pisar||num(base.v[mk].t)==null) base.v[mk].t=x; }
       if(imp.grupo&&Object.keys(it.og).length){
         base.v.pedidos=base.v.pedidos||{}; base.v.pedidos.g=base.v.pedidos.g||{}; const g=base.v.pedidos.g[imp.grupo]=base.v.pedidos.g[imp.grupo]||{};
@@ -67876,10 +67918,11 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
     document.getElementById('est-imp-bd')?.remove();
     const meses={};
     imp.dias.forEach(it=>{ const key=it.y+'-'+it.m; const x=meses[key]=meses[key]||{y:it.y,m:it.m,dias:0,tot:{},fer:0};
-      if(Object.keys(it.v).length||Object.keys(it.og).length)x.dias++; if(it.status)x.fer++;
+      if(Object.keys(it.v).length||Object.keys(it.og).length||Object.keys(it.cp||{}).length)x.dias++; if(it.status)x.fer++;
+      for(const [oid,v] of Object.entries(it.cp||{})) x.tot['cp_'+oid]=(x.tot['cp_'+oid]||0)+v;
       for(const [mk,v] of Object.entries(it.v)) x.tot[mk]=(x.tot[mk]||0)+v;
       const p=(it.v.envios||0)+(it.v.retiros||0)||(it.v.pedidos||0); x.tot._ped=(x.tot._ped||0)+p; });
-    const lbl={chats:'Chats',consultas:'Consultas',envios:'Envíos',retiros:'Retiros'};
+    const lbl={chats:'Chats',consultas:'Consultas',envios:'Envíos',retiros:'Retiros',cp_escaner:'Consultas escáner',cp_sillones:'Consultas sillones',cp_fresadora:'Consultas fresadora'};
     const resumen=Object.values(meses).sort((a,b)=>a.y-b.y||a.m-b.m).map(x=>`<li><b>${esc(MONTHS[x.m][0].toUpperCase()+MONTHS[x.m].slice(1))} ${x.y}</b> · ${x.dias} día${x.dias!==1?'s':''} con datos${x.fer?` · ${x.fer} feriado${x.fer!==1?'s':''}/no laboral`:''}<br><span style="opacity:.8">${Object.keys(lbl).filter(k=>x.tot[k]!=null).map(k=>lbl[k]+' '+fmtN(x.tot[k])).concat(x.tot._ped?['Pedidos '+fmtN(x.tot._ped)]:[]).join(' · ')}</span></li>`).join('');
     const difs=[]; imp.dias.forEach(it=>impDiferencias(it,imp.grupo).forEach(df=>difs.push({...df,dia:dayLabel(it.y,it.m,it.d)})));
     const tabla=difs.length?`<p style="margin:12px 0 6px;font-weight:700;color:#f59e0b">⚠ ${difs.length} dato${difs.length!==1?'s':''} ya tenía${difs.length!==1?'n':''} otro número en el CRM:</p>
