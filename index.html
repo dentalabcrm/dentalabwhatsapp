@@ -5869,6 +5869,9 @@
 @keyframes edFilParpadeo{ 0%,100%{ box-shadow:0 0 0 2px rgba(245,158,11,.95), 0 0 10px rgba(245,158,11,.55); } 50%{ box-shadow:0 0 0 2px rgba(245,158,11,.25), 0 0 0 rgba(245,158,11,0); } }
 .ed-fil-on{ border-color:#f59e0b !important; animation:edFilParpadeo 1.3s ease-in-out infinite; border-radius:8px; }
 label.ed-fil-on{ color:#f59e0b !important; font-weight:700; padding:2px 6px; }
+
+.est-grid th.est-cp-th{background:rgba(124,58,237,.18);}
+.est-grid td.est-cp-td .est-cell{color:#a78bfa;}
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if(typeof pdfjsLib!=="undefined")pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
@@ -65908,8 +65911,11 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
   function groupSum(day,mk,g){let s=0,any=false;for(const o of g.options){const x=optVal(day,mk,g.id,o.id);if(x!=null){s+=x;any=true}}return any?s:null}
   function cellState(day,mk){
     const t=total(day,mk);if(t==null)return 'empty';
-    const m=metric(mk);if(!m.groups.length)return 'none';
-    let all=true,any=false;for(const g of m.groups){const s=groupSum(day,mk,g);if(s!=null)any=true;if(s!=null&&s>t)return 'over';if(s!==t)all=false}
+    const m=metric(mk);
+    // "Consultas por producto" es una parte de las consultas (no las reparte todas): no cuenta para el punto de "repartido"
+    const gs=m.groups.filter(g=>!(mk==='consultas'&&g.id==='producto'));
+    if(!gs.length)return 'none';
+    let all=true,any=false;for(const g of gs){const s=groupSum(day,mk,g);if(s!=null)any=true;if(s!=null&&s>t)return 'over';if(s!==t)all=false}
     if(!any)return 'none';
     return all?'ok':'partial';
   }
@@ -65998,24 +66004,33 @@ body.light-mode #pyq-prev .pf-v .pyq-badge,body.pyq-claro #pyq-prev .pf-v .pyq-b
       <div class="est-facts"><span>Enviados <b>${fmtP(P.sum?E.sum/P.sum:null)}</b> · Retirados <b>${fmtP(P.sum?R.sum/P.sum:null)}</b></span><span>Día con más pedidos: <b>${esc(md(P))}</b></span><span>Más chats: <b>${esc(md(C))}</b></span><span>Más consultas: <b>${esc(md(Q))}</b></span></div>`;
     // tabla
     const ms=config.metrics,n=dim(y,m);
-    h+=`<div class="est-sheet"><div class="est-tw"><table class="est-grid"><thead><tr><th>Día</th>${ms.map(x=>`<th>${esc(x.label)}${x.auto?'<small>envíos + retiros</small>':''}</th>`).join('')}<th class="est-flt-th">Sin stock<small>de Mercadería Faltante</small></th></tr></thead><tbody>`;
+    // Columnas extra de Consultas por producto (Escáner / Sillones / Fresadora), al lado de Consultas
+    const _cpG=(metric('consultas')||{groups:[]}).groups.find(g=>g.id==='producto');
+    const CPX=_cpG?_cpG.options:[];
+    const _cpSt=st.consultas&&st.consultas.groups.find(G=>G.g.id==='producto'), _cpPs=ps.consultas&&ps.consultas.groups.find(G=>G.g.id==='producto');
+    const _cpOpt=(G,id)=>G&&G.det?G.opts.find(o=>o.o.id===id):null;
+    const _cpTh=x=>x.key==='consultas'?CPX.map(o=>`<th class="est-cp-th">Consultas<small>${esc(o.label)}</small></th>`).join(''):'';
+    const _nCols=ms.length+CPX.length;
+    h+=`<div class="est-sheet"><div class="est-tw"><table class="est-grid"><thead><tr><th>Día</th>${ms.map(x=>`<th>${esc(x.label)}${x.auto?'<small>envíos + retiros</small>':''}</th>${_cpTh(x)}`).join('')}<th class="est-flt-th">Sin stock<small>de Mercadería Faltante</small></th></tr></thead><tbody>`;
     const FM=fltMonth(y,m);
     for(let d=1;d<=n;d++){
       const k=dkey(y,m,d),dow=new Date(y,m,d).getDay(),s=status(k,dow),day=days[k];
       const hasData=ms.some(x=>total(day,x.key)!=null);
       const ferBtn=s==='feriado'?`<button class="est-fer on" data-fer="${k}" title="Quitar el feriado de este día">Quitar feriado</button>`:(dow!==0?`<button class="est-fer" data-fer="${k}" title="Marcar este día como feriado">Feriado</button>`:'');
       h+=`<tr class="${dow===1&&d>1?'wk':''} ${s!=='laboral'?'offrow':''} ${s==='feriado'?'ferrow':''}"><td><div class="est-dcell"><button class="est-day" data-day="${k}" title="${day&&day.by?'Últ. carga: '+esc(day.by):''}">${DOW[dow]} ${d}${k===todayKey?'<span class="est-tag">hoy</span>':''}${day&&day.note?`<span class="est-tag note" title="${esc(day.note)}">nota</span>`:''}</button>${ferBtn}</div></td>`;
-      if(s!=='laboral'&&!hasData) h+=`<td class="off" colspan="${ms.length}">${s==='feriado'?'🏖 FERIADO':'DÍA NO LABORAL'}</td>`;
+      if(s!=='laboral'&&!hasData) h+=`<td class="off" colspan="${_nCols}">${s==='feriado'?'🏖 FERIADO':'DÍA NO LABORAL'}</td>`;
       else for(const x of ms){const t=total(day,x.key),cs=cellState(day,x.key);
-        h+=`<td><button class="est-cell ${t==null?'empty':''} ${x.auto?'auto':''}" data-k="${k}" data-m="${x.key}">${t==null?'·':fmtN(t)}${cs==='ok'||cs==='partial'||cs==='over'?`<i class="est-dot ${cs}"></i>`:''}</button></td>`;}
+        h+=`<td><button class="est-cell ${t==null?'empty':''} ${x.auto?'auto':''}" data-k="${k}" data-m="${x.key}">${t==null?'·':fmtN(t)}${cs==='ok'||cs==='partial'||cs==='over'?`<i class="est-dot ${cs}"></i>`:''}</button></td>`;
+        if(x.key==='consultas') for(const o of CPX){ const v=optVal(day,'consultas','producto',o.id);
+          h+=`<td class="est-cp-td"><button class="est-cell ${v==null?'empty':''}" data-k="${k}" data-m="consultas" title="Consultas por ${esc(o.label)} — tocá para cargar">${v==null?'·':fmtN(v)}</button></td>`; } }
       const fc=FM.perDay[k]; h+=`<td class="est-flt-td"><button class="est-cell ${fc?'':'empty'}" data-flt="${k}" title="Productos sin stock anotados este día">${fc?fmtN(fc):'·'}</button></td>`;
       h+='</tr>';
     }
-    const row=(lbl,f,cls,fx)=>`<tr class="${cls||''}"><th>${lbl}</th>${ms.map(x=>`<td>${f(st[x.key],x)}</td>`).join('')}<td>${fx==null?'':fx}</td></tr>`;
+    const row=(lbl,f,cls,fx,fcp)=>`<tr class="${cls||''}"><th>${lbl}</th>${ms.map(x=>`<td>${f(st[x.key],x)}</td>${x.key==='consultas'?CPX.map(o=>`<td>${fcp?fcp(_cpOpt(_cpSt,o.id),_cpOpt(_cpPs,o.id)):''}</td>`).join(''):''}`).join('')}<td>${fx==null?'':fx}</td></tr>`;
     const fdias=[]; for(let d=1;d<=n;d++){const k=dkey(y,m,d),dow=new Date(y,m,d).getDay(); if(dow!==0&&status(k,dow)==='laboral'&&(ms.some(x=>total(days[k],x.key)!=null)||FM.perDay[k])) fdias.push(FM.perDay[k]||0);}
     const fAvg=fdias.length?FM.prods/fdias.length:null, fMin=fdias.length?Math.min(...fdias):null, fMax=fdias.length?Math.max(...fdias):null;
-    h+='</tbody><tfoot>'+row('Total del mes',s=>fmtN(s.sum),'tot',fmtN(FM.prods))+row('Promedio diario',s=>s.avg==null?'—':fmtN(s.avg),'',fAvg==null?'—':fmtN(fAvg))+row('Mínimo en un día',s=>s.min==null?'—':fmtN(s.min),'',fMin==null?'—':fmtN(fMin))+row('Máximo en un día',s=>s.max==null?'—':fmtN(s.max),'',fMax==null?'—':fmtN(fMax))
-      +row('% del total de pedidos',(s,x)=>x.key==='envios'||x.key==='retiros'?fmtP(P.sum?s.sum/P.sum:null):'')+row('vs '+pl,(s,x)=>cmpPill(s.avg,ps[x.key].avg,pl)||'—')+'</tfoot></table></div>';
+    h+='</tbody><tfoot>'+row('Total del mes',s=>fmtN(s.sum),'tot',fmtN(FM.prods),o=>o?fmtN(o.sum):'—')+row('Promedio diario',s=>s.avg==null?'—':fmtN(s.avg),'',fAvg==null?'—':fmtN(fAvg),o=>o&&o.avg!=null?fmtN(o.avg):'—')+row('Mínimo en un día',s=>s.min==null?'—':fmtN(s.min),'',fMin==null?'—':fmtN(fMin),o=>o&&o.min!=null?fmtN(o.min):'—')+row('Máximo en un día',s=>s.max==null?'—':fmtN(s.max),'',fMax==null?'—':fmtN(fMax),o=>o&&o.max!=null?fmtN(o.max):'—')
+      +row('% del total de pedidos',(s,x)=>x.key==='envios'||x.key==='retiros'?fmtP(P.sum?s.sum/P.sum:null):'','','',o=>o&&o.pct!=null?`<small>${fmtP(o.pct)} de las consultas</small>`:'')+row('vs '+pl,(s,x)=>cmpPill(s.avg,ps[x.key].avg,pl)||'—','','',(o,op)=>o&&op?(cmpPill(o.avg,op.avg,pl)||'—'):'—')+'</tfoot></table></div>';
     h+=`<div class="est-legend"><span>Usá el botón "Feriado" de cada fila para marcar feriados. Tocá el día para dejar una nota.</span><span><i class="est-dot ok"></i>repartido completo</span><span><i class="est-dot partial"></i>falta repartir</span><span><i class="est-dot over"></i>el reparto supera el total</span></div></div>`;
     // desglose
     const cards=ms.filter(x=>x.groups.length).map(x=>{const s=st[x.key];
